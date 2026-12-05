@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+@layer base {
+  html,
+  body {
+    width: 100%;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-color: #000000;
+    color: #DDDDDD;
+    font-family: "SF Mono", "Menlo", "Consolas", "Liberation Mono", monospace;
+    scroll-behavior: smooth;
+  }
+
+  #root {
+    width: 100%;
+    min-height: 100vh;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+/* Scroll-triggered reveal animations */
+.reveal-section {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 550ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 550ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal-section.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-section {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes onboardingEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes onboardingStepFade {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes orbPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 28px rgba(170, 136, 255, 0.25);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 44px rgba(170, 136, 255, 0.42);
+  }
+}
+
+.page-enter {
+  animation: pageFadeIn 240ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.onboarding-enter {
+  animation: onboardingEnter 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.onboarding-step-fade {
+  animation: onboardingStepFade 220ms ease-out forwards;
+}
+
+.axon-orb-pulse {
+  animation: orbPulse 3s ease-in-out infinite;
+}
+
+/* AXON-inspired minimal surfaces */
+.cyber-surface {
+  background-color: rgba(17, 17, 17, 0.9);
+  border: 1px solid #2A2A2A;
+}
+
+.axon-card {
+  background-color: rgba(23, 23, 23, 0.92);
+  border: 1px solid #2A2A2A;
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+.axon-card:hover {
+  border-color: rgba(170, 136, 255, 0.55);
+  transform: translateY(-2px);
+}
+
+.cyber-card-hover {
+  transition: transform 180ms ease, border-color 180ms ease;
+}
+
+.cyber-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(170, 136, 255, 0.5);
+}
+
+.cyber-ambient {
+  background-color: #000000;
+}
