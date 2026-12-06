@@ -13,7 +13,7 @@ import {
 } from './_platformStore.js';
 
 export default async function handler(req, res) {
-  setCorsHeaders(res);
+  setCorsHeaders(res, req);
 
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -37,7 +37,7 @@ export default async function handler(req, res) {
     });
   }
 
-  if (!enforceRateLimit(req, res, 'verify-url', 45, 60_000)) {
+  if (!(await enforceRateLimit(req, res, 'verify-url', 45, 60_000))) {
     return;
   }
 
@@ -66,7 +66,7 @@ export default async function handler(req, res) {
   const checkedAt = new Date().toISOString();
   const localAnalysis = analyzeLink(safeCheck.normalized);
 
-  const reportedMatches = findReportedMatches({
+  const reportedMatches = await findReportedMatches({
     type: 'url',
     normalizedValue: safeCheck.hostname,
   });

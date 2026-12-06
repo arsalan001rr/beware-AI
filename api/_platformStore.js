@@ -2,6 +2,11 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {
+  isSupabaseConfigured,
+  supabaseFetch,
+  checkDatabaseHealth,
+} from './_supabase.js';
 
 const LOCAL_FILE = path.join(process.cwd(), '.beware-ai-store.json');
 const TMP_FILE = path.join(os.tmpdir(), '.beware-ai-store.json');
@@ -189,7 +194,7 @@ const DEFAULT_AWARENESS_GUIDES = [
     ],
     prevention: [
       'Remember: a padlock (HTTPS) only encrypts traffic—scam sites also have HTTPS.',
-      'Check links with Beware AI’s URL Checker without opening them.',
+      'Check links with BEWARE AI’s URL Checker without opening them.',
     ],
     ifTargeted: 'Change your netbanking passwords from a clean device, block affected cards, and call 1930 if debited.',
     updatedAt: '2026-12-05T10:00:00.000Z',
@@ -220,6 +225,8 @@ function createInitialStore() {
     awarenessGuides: DEFAULT_AWARENESS_GUIDES,
     reports: [],
     feedback: [],
+    auditLogs: [],
+    revokedJtis: {},
     analytics: {
       upiChecks: 0,
       bankChecks: 0,
@@ -255,6 +262,8 @@ function loadStoreFromDisk() {
               : DEFAULT_AWARENESS_GUIDES,
           reports: Array.isArray(parsed.reports) ? parsed.reports : [],
           feedback: Array.isArray(parsed.feedback) ? parsed.feedback : [],
+          auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+          revokedJtis: parsed.revokedJtis && typeof parsed.revokedJtis === 'object' ? parsed.revokedJtis : {},
           analytics: {
             ...createInitialStore().analytics,
             ...(parsed.analytics || {}),
@@ -262,7 +271,7 @@ function loadStoreFromDisk() {
         };
       }
     } catch {
-      // Try next location
+      // Try next fallback location
     }
   }
   return createInitialStore();
@@ -276,14 +285,76 @@ export function getStore() {
 
 export function saveStore() {
   store.lastUpdated = new Date().toISOString();
+  // Prune expired revoked JTIs
+  const now = Date.now();
+  for (const [jti, exp] of Object.entries(store.revokedJtis || {})) {
+    if (!exp || now > exp) delete store.revokedJtis[jti];
+  }
+
   for (const file of [LOCAL_FILE, TMP_FILE]) {
     try {
       fs.writeFileSync(file, JSON.stringify(store, null, 2), 'utf8');
       return;
     } catch {
-      // Fall back to /tmp if project directory is read-only (e.g. Vercel serverless)
+      // Fall back to /tmp if project root is read-only
     }
   }
+}
+
+export async function recordAuditLog({ actor = 'admin', role = 'ADMIN', action, target = '' }) {
+  const entry = {
+    id: `AUD-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    actor,
+    role,
+    action,
+    target,
+    createdAt: new Date().toISOString(),
+  };
+  store.auditLogs = [entry, ...(store.auditLogs || []).slice(0, 199)];
+  saveStore();
+
+  if (isSupabaseConfigured()) {
+    await supabaseFetch('audit_logs', {
+      method: 'POST',
+      body: {
+        id: entry.id,
+        actor: entry.actor,
+        role: entry.role,
+        action: entry.action,
+        target: entry.target,
+        created_at: entry.createdAt,
+      },
+    });
+  }
+  return entry;
+}
+
+export async function revokeTokenJti(jti, expMs) {
+  if (!jti) return;
+  store.revokedJtis[jti] = expMs;
+  saveStore();
+  if (isSupabaseConfigured()) {
+    await supabaseFetch('revoked_tokens?on_conflict=jti', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates' },
+      body: {
+        jti,
+        expires_at: new Date(expMs).toISOString(),
+      },
+    });
+  }
+}
+
+export async function isTokenJtiRevoked(jti) {
+  if (!jti) return true;
+  if (store.revokedJtis?.[jti]) return true;
+  if (isSupabaseConfigured()) {
+    const res = await supabaseFetch(`revoked_tokens?jti=eq.${encodeURIComponent(jti)}&select=jti&limit=1`);
+    if (res.ok && Array.isArray(res.data) && res.data.length > 0) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function incrementMetric(metricKey) {
@@ -293,14 +364,144 @@ export function incrementMetric(metricKey) {
   }
 }
 
-export function findReportedMatches({ type, normalizedValue, hashedValue }) {
-  const reports = store.reports || [];
-  return reports.filter((r) => {
+export async function findReportedMatches({ type, normalizedValue, hashedValue }) {
+  const localMatches = (store.reports || []).filter((r) => {
     if (r.status === 'DISMISSED') return false;
     if (r.identifierType !== type) return false;
-    if (hashedValue && r.identifierHash) {
-      return r.identifierHash === hashedValue;
-    }
+    if (hashedValue && r.identifierHash) return r.identifierHash === hashedValue;
     return r.normalizedIdentifier && r.normalizedIdentifier === normalizedValue;
   });
+
+  if (isSupabaseConfigured()) {
+    const queryField = hashedValue
+      ? `identifier_hash=eq.${encodeURIComponent(hashedValue)}`
+      : `normalized_identifier=eq.${encodeURIComponent(normalizedValue)}`;
+    const res = await supabaseFetch(
+      `user_reports?identifier_type=eq.${encodeURIComponent(type)}&${queryField}&status=neq.DISMISSED&select=id,status,category,summary,report_count,created_at`
+    );
+    if (res.ok && Array.isArray(res.data)) {
+      const dbMapped = res.data.map((r) => ({
+        id: r.id,
+        status: r.status,
+        category: r.category,
+        summary: r.summary,
+        reportCount: r.report_count || 1,
+        createdAt: r.created_at,
+      }));
+      const merged = [...dbMapped];
+      for (const local of localMatches) {
+        if (!merged.some((m) => m.id === local.id)) merged.push(local);
+      }
+      return merged;
+    }
+  }
+
+  return localMatches;
+}
+
+export async function mergeOrCreateReport({
+  identifierType,
+  normalizedIdentifier,
+  displayIdentifier,
+  identifierHash,
+  category,
+  summary,
+}) {
+  const existing = (store.reports || []).find((r) => {
+    if (r.status === 'DISMISSED' || r.identifierType !== identifierType) return false;
+    if (identifierHash && r.identifierHash) return r.identifierHash === identifierHash;
+    return r.normalizedIdentifier === normalizedIdentifier;
+  });
+
+  const nowIso = new Date().toISOString();
+
+  if (existing) {
+    existing.reportCount = (existing.reportCount || 1) + 1;
+    existing.lastReportedAt = nowIso;
+    if (!existing.summary.includes(summary) && existing.summary.length < 450) {
+      existing.summary = `${existing.summary} | Additional report: ${summary.slice(0, 140)}`;
+    }
+    saveStore();
+
+    if (isSupabaseConfigured()) {
+      await supabaseFetch(`user_reports?id=eq.${encodeURIComponent(existing.id)}`, {
+        method: 'PATCH',
+        body: {
+          report_count: existing.reportCount,
+          last_reported_at: nowIso,
+          summary: existing.summary,
+        },
+      });
+    }
+
+    return { report: existing, duplicateMerged: true };
+  }
+
+  const report = {
+    id: `RPT-${Date.now()}`,
+    identifierType,
+    normalizedIdentifier,
+    displayIdentifier,
+    identifierHash,
+    category,
+    summary,
+    status: 'REPORTED_UNCONFIRMED',
+    reportCount: 1,
+    createdAt: nowIso,
+    lastReportedAt: nowIso,
+  };
+
+  store.reports = [report, ...(store.reports || []).slice(0, 199)];
+  saveStore();
+
+  if (isSupabaseConfigured()) {
+    await supabaseFetch('user_reports', {
+      method: 'POST',
+      body: {
+        id: report.id,
+        identifier_type: report.identifierType,
+        normalized_identifier: report.normalizedIdentifier,
+        display_identifier: report.displayIdentifier,
+        identifier_hash: report.identifierHash,
+        category: report.category,
+        summary: report.summary,
+        status: report.status,
+        report_count: 1,
+        created_at: nowIso,
+        last_reported_at: nowIso,
+      },
+    });
+  }
+
+  return { report, duplicateMerged: false };
+}
+
+export async function getIntegrationHealth() {
+  const db = await checkDatabaseHealth();
+  return {
+    geminiAi: {
+      configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+      model: process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash',
+    },
+    database: db,
+    rateLimiter: {
+      mode: process.env.UPSTASH_REDIS_REST_URL?.trim()
+        ? 'upstash-redis'
+        : db.reachable
+          ? 'supabase-postgres'
+          : 'in-memory-fallback',
+    },
+    adminSecurity: {
+      passwordConfigured: Boolean(process.env.ADMIN_PASSWORD?.trim()),
+      secretConfigured: Boolean(process.env.ADMIN_SECRET?.trim()),
+    },
+    familySecurity: {
+      tokenSecretConfigured: Boolean(process.env.FAMILY_TOKEN_SECRET?.trim()),
+    },
+    threatFeeds: {
+      googleSafeBrowsingConfigured: Boolean(process.env.GOOGLE_SAFE_BROWSING_API_KEY?.trim()),
+      ipqsPhoneConfigured: Boolean(process.env.IPQS_API_KEY?.trim()),
+      ifscDirectory: 'razorpay-public-ifsc',
+    },
+  };
 }

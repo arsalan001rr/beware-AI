@@ -17,7 +17,7 @@ import {
 } from './_platformStore.js';
 
 export default async function handler(req, res) {
-  setCorsHeaders(res);
+  setCorsHeaders(res, req);
 
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -54,7 +54,7 @@ export default async function handler(req, res) {
     });
   }
 
-  if (!enforceRateLimit(req, res, 'verify-payment', 40, 60_000)) {
+  if (!(await enforceRateLimit(req, res, 'verify-payment', 40, 60_000))) {
     return;
   }
 
@@ -83,7 +83,7 @@ export default async function handler(req, res) {
     }
 
     incrementMetric('upiChecks');
-    const matches = findReportedMatches({
+    const matches = await findReportedMatches({
       type: 'upi',
       normalizedValue: validation.normalized,
     });
@@ -183,7 +183,7 @@ export default async function handler(req, res) {
 
   // Hash account number immediately so plaintext account digits are never persisted or echoed back
   const accountHash = hashIdentifier(`bank:${accountValidation.digits}`);
-  const matches = findReportedMatches({
+  const matches = await findReportedMatches({
     type: 'bank',
     hashedValue: accountHash,
   });

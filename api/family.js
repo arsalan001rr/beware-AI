@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { GoogleGenAI } from '@google/genai';
 import {
@@ -10,27 +11,30 @@ import {
 } from './_helpers.js';
 
 const DATA_FILE = path.join(process.cwd(), '.familyshield-store.json');
-const RUNTIME_FAMILY_SECRET = crypto.randomBytes(32).toString('hex');
-const TOKEN_SECRET =
-  process.env.FAMILY_TOKEN_SECRET?.trim() ||
-  process.env.ADMIN_SECRET?.trim() ||
-  RUNTIME_FAMILY_SECRET;
-
+const TMP_FAMILY_FILE = path.join(os.tmpdir(), '.familyshield-store.json');
 const sseClientsByGroup = new Map(); // groupId => Set<res>
 
+function getFamilySecret() {
+  const secret = process.env.FAMILY_TOKEN_SECRET?.trim();
+  if (!secret || secret.length < 16) return null;
+  return secret;
+}
+
 function loadStore() {
-  try {
-    if (fs.existsSync(DATA_FILE)) {
-      const raw = fs.readFileSync(DATA_FILE, 'utf8');
-      const parsed = JSON.parse(raw);
-      return {
-        users: parsed.users || {},
-        groups: parsed.groups || {},
-        invites: parsed.invites || [],
-      };
+  for (const file of [DATA_FILE, TMP_FAMILY_FILE]) {
+    try {
+      if (fs.existsSync(file)) {
+        const raw = fs.readFileSync(file, 'utf8');
+        const parsed = JSON.parse(raw);
+        return {
+          users: parsed.users || {},
+          groups: parsed.groups || {},
+          invites: parsed.invites || [],
+        };
+      }
+    } catch {
+      // Try next file
     }
-  } catch {
-    // Fallback to clean store
   }
   return { users: {}, groups: {}, invites: [] };
 }
@@ -38,10 +42,13 @@ function loadStore() {
 let store = loadStore();
 
 function saveStore() {
-  try {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(store, null, 2), 'utf8');
-  } catch {
-    // Ignore read-only filesystem in serverless environments
+  for (const file of [DATA_FILE, TMP_FAMILY_FILE]) {
+    try {
+      fs.writeFileSync(file, JSON.stringify(store, null, 2), 'utf8');
+      return;
+    } catch {
+      // Ignore read-only filesystem and fall back to /tmp
+    }
   }
 }
 
@@ -59,15 +66,24 @@ function verifyPassword(password, storedHash) {
 }
 
 function signToken(payload) {
-  const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const sig = crypto.createHmac('sha256', TOKEN_SECRET).update(data).digest('base64url');
+  const secret = getFamilySecret();
+  if (!secret) return null;
+  const enriched = {
+    ...payload,
+    jti: crypto.randomUUID(),
+    iat: Date.now(),
+  };
+  const data = Buffer.from(JSON.stringify(enriched)).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(data).digest('base64url');
   return `${data}.${sig}`;
 }
 
 function verifyToken(token) {
+  const secret = getFamilySecret();
+  if (!secret) return null;
   const [data, sig] = String(token || '').split('.');
   if (!data || !sig) return null;
-  const expected = crypto.createHmac('sha256', TOKEN_SECRET).update(data).digest('base64url');
+  const expected = crypto.createHmac('sha256', secret).update(data).digest('base64url');
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expected);
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
@@ -197,7 +213,7 @@ function broadcastGroupUpdate(groupId) {
 }
 
 export default async function handler(req, res) {
-  setCorsHeaders(res);
+  setCorsHeaders(res, req);
 
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -207,6 +223,14 @@ export default async function handler(req, res) {
 
   const urlObj = new URL(req.url || '/', 'http://localhost');
   const action = urlObj.searchParams.get('action') || '';
+
+  if (['register', 'login'].includes(action) && !getFamilySecret()) {
+    return sendJson(res, 503, {
+      error:
+        'FamilyShield authentication requires FAMILY_TOKEN_SECRET (min 16 characters) in server environment variables.',
+      code: 'FAMILY_SECRET_NOT_CONFIGURED',
+    });
+  }
 
   // SSE Real-Time Stream
   if (req.method === 'GET' && action === 'stream') {
@@ -260,7 +284,7 @@ export default async function handler(req, res) {
     return sendJson(res, 405, { error: 'Method not allowed.', code: 'METHOD_NOT_ALLOWED' });
   }
 
-  if (!enforceRateLimit(req, res, `family:${action || 'post'}`, 45, 60_000)) {
+  if (!(await enforceRateLimit(req, res, `family:${action || 'post'}`, 45, 60_000))) {
     return;
   }
 

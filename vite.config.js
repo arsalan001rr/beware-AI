@@ -22,12 +22,17 @@ function localApiPlugin() {
         'GEMINI_API_KEY',
         'GEMINI_MODEL',
         'GEMINI_LIVE_MODEL',
+        'SUPABASE_URL',
+        'SUPABASE_SERVICE_ROLE_KEY',
+        'UPSTASH_REDIS_REST_URL',
+        'UPSTASH_REDIS_REST_TOKEN',
         'GOOGLE_SAFE_BROWSING_API_KEY',
         'IPQS_API_KEY',
         'ADMIN_USERNAME',
         'ADMIN_PASSWORD',
         'ADMIN_SECRET',
         'FAMILY_TOKEN_SECRET',
+        'ALLOWED_ORIGINS',
       ]) {
         if (env[key] && !process.env[key]) {
           process.env[key] = env[key];

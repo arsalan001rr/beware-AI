@@ -32,7 +32,7 @@ export function classifyIp(rawIp) {
 }
 
 export default async function handler(req, res) {
-  setCorsHeaders(res);
+  setCorsHeaders(res, req);
 
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -44,7 +44,7 @@ export default async function handler(req, res) {
     return sendJson(res, 405, { error: 'Method not allowed. Use POST.', code: 'METHOD_NOT_ALLOWED' });
   }
 
-  if (!enforceRateLimit(req, res, 'ip-lookup', 30, 60_000)) {
+  if (!(await enforceRateLimit(req, res, 'ip-lookup', 30, 60_000))) {
     return;
   }
 

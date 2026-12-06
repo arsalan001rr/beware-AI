@@ -17,9 +17,11 @@ export default function SettingsModal({
   serverStatus,
   onRefreshStatus,
   onReplayTour,
+  onEraseAllLocalData,
 }) {
   const [draft, setDraft] = useState(settings);
   const [checking, setChecking] = useState(false);
+  const [erasedMsg, setErasedMsg] = useState('');
 
   useEffect(() => {
     const onKey = (e) => {
@@ -276,6 +278,19 @@ export default function SettingsModal({
               >
                 Reset Defaults
               </button>
+              {onEraseAllLocalData && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onEraseAllLocalData();
+                    setDraft(onResetDefaults());
+                    setErasedMsg('All local scan history, family tokens, and saved contacts deleted from this browser.');
+                  }}
+                  className="rounded-xl border border-[#FF4D4F]/40 bg-[#FF4D4F]/10 px-3.5 py-2 text-xs font-semibold text-[#FF7875] transition hover:bg-[#FF4D4F] hover:text-white"
+                >
+                  Delete Local Data
+                </button>
+              )}
               {onReplayTour && (
                 <button
                   type="button"
@@ -283,7 +298,7 @@ export default function SettingsModal({
                     onClose();
                     onReplayTour();
                   }}
-                  className="rounded-xl border border-[#AA88FF]/40 bg-[#AA88FF]/10 px-3.5 py-2 text-xs font-semibold text-[#AA88FF] transition hover:bg-[#AA88FF]/20"
+                  className="rounded-xl border border-[#2E7BFF]/40 bg-[#2E7BFF]/10 px-3.5 py-2 text-xs font-semibold text-[#5496FF] transition hover:bg-[#2E7BFF]/20"
                 >
                   Replay Product Tour
                 </button>
@@ -300,12 +315,17 @@ export default function SettingsModal({
               </button>
               <button
                 type="submit"
-                className="rounded-xl bg-emerald-500 px-5 py-2 text-xs font-bold text-slate-950 shadow-xs transition hover:bg-emerald-400"
+                className="rounded-xl bg-[#2E7BFF] px-5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#5496FF]"
               >
                 Save Settings
               </button>
             </div>
           </div>
+          {erasedMsg && (
+            <p role="status" className="text-xs font-semibold text-[#4ADE80]">
+              {erasedMsg}
+            </p>
+          )}
         </form>
       </div>
     </div>

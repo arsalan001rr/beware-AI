@@ -5,6 +5,7 @@ import BewareAiHome from './components/BewareAiHome.jsx';
 import OnboardingWalkthrough from './components/OnboardingWalkthrough.jsx';
 import { analyzeScam, checkServerStatus } from './utils/analyzeScam.js';
 import { analyzeWithRules } from './utils/ruleBasedAnalyzer.js';
+import { LanguageProvider } from './utils/i18n.jsx';
 
 const ParticleBackground = lazy(() => import('./components/ParticleBackground.jsx'));
 const UpiBankCheckerView = lazy(() => import('./components/UpiBankCheckerView.jsx'));
@@ -17,7 +18,7 @@ const PhoneCheckerView = lazy(() => import('./components/PhoneCheckerView.jsx'))
 const LinkShieldView = lazy(() => import('./components/LinkShieldView.jsx'));
 const TrustCheckView = lazy(() => import('./components/TrustCheckView.jsx'));
 const CyberTraceView = lazy(() => import('./components/CyberTraceView.jsx'));
-const PauseAiVoiceView = lazy(() => import('./components/PauseAiVoiceView.jsx'));
+const VoiceShieldView = lazy(() => import('./components/VoiceShieldView.jsx'));
 const DigitalArrestView = lazy(() => import('./components/DigitalArrestView.jsx'));
 const SafetyDashboardView = lazy(() => import('./components/SafetyDashboardView.jsx'));
 const EmergencyAssistanceView = lazy(() =>
@@ -32,9 +33,15 @@ const PanicModeModal = lazy(() => import('./components/PanicModeModal.jsx'));
 const FamilyAlertModal = lazy(() => import('./components/FamilyAlertModal.jsx'));
 const SettingsModal = lazy(() => import('./components/SettingsModal.jsx'));
 
-const STORAGE_KEY = 'pause-and-check-settings-v1';
-const HISTORY_STORAGE_KEY = 'pause-and-check-history-v1';
-const ONBOARDING_STORAGE_KEY = 'pause_check_onboarding_completed_v1';
+const STORAGE_KEY = 'beware-ai-settings-v1';
+const HISTORY_STORAGE_KEY = 'beware-ai-history-v1';
+const ONBOARDING_STORAGE_KEY = 'beware_ai_onboarding_completed_v1';
+const LEGACY_STORAGE_KEYS = [
+  'pause-and-check-settings-v1',
+  'pause-and-check-history-v1',
+  'pause_check_onboarding_completed_v1',
+  'pause-and-check-family-token-v1',
+];
 
 const VALID_VIEWS = new Set([
   'home',
@@ -72,7 +79,9 @@ const DEFAULT_SETTINGS = {
 
 function loadSettings() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw =
+      localStorage.getItem(STORAGE_KEY) ||
+      localStorage.getItem('pause-and-check-settings-v1');
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw);
     return {
@@ -90,7 +99,9 @@ function loadSettings() {
 
 function loadHistory() {
   try {
-    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(HISTORY_STORAGE_KEY) ||
+      localStorage.getItem('pause-and-check-history-v1');
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -344,6 +355,29 @@ export default function App() {
     persistHistory([]);
   };
 
+  const handleEraseAllLocalData = () => {
+    setResult(null);
+    setMessage('');
+    setImageData(null);
+    setFamilySession(null);
+    persistHistory([]);
+    try {
+      for (const k of [
+        STORAGE_KEY,
+        HISTORY_STORAGE_KEY,
+        ONBOARDING_STORAGE_KEY,
+        'beware-ai-family-token-v1',
+        'beware-ai-lang-v1',
+        ...LEGACY_STORAGE_KEYS,
+      ]) {
+        localStorage.removeItem(k);
+      }
+      sessionStorage.removeItem('beware-ai-admin-token-v1');
+    } catch {
+      // Ignore storage cleanup error
+    }
+  };
+
   const isAiActive =
     settings.mode !== 'offline' &&
     serverStatus?.reachable &&
@@ -351,7 +385,9 @@ export default function App() {
 
   const handleShareToFamilyShield = async (analysis) => {
     const token =
-      familySession?.token || localStorage.getItem('pause-and-check-family-token-v1');
+      familySession?.token ||
+      localStorage.getItem('beware-ai-family-token-v1') ||
+      localStorage.getItem('pause-and-check-family-token-v1');
     if (!token) {
       navigateView('family');
       return;
@@ -405,6 +441,7 @@ export default function App() {
   };
 
   return (
+    <LanguageProvider>
     <div className="relative min-h-screen w-full overflow-x-hidden bg-[#0F1D2E] text-[#F4F7FC]">
       <a
         href="#main-content"
@@ -534,13 +571,13 @@ export default function App() {
               <TrustCheckView
                 mode={settings.mode}
                 model={settings.model}
-                onAskPauseAi={() => navigateView('voice')}
+                onAskVoiceAi={() => navigateView('voice')}
               />
             )}
 
             {activeView === 'cybertrace' && <CyberTraceView model={settings.model} />}
 
-            {activeView === 'voice' && <PauseAiVoiceView serverStatus={serverStatus} />}
+            {activeView === 'voice' && <VoiceShieldView serverStatus={serverStatus} />}
 
             {activeView === 'digital-arrest' && (
               <DigitalArrestView onOpenFamilyAlert={() => setIsFamilyModalOpen(true)} />
@@ -603,11 +640,13 @@ export default function App() {
             serverStatus={serverStatus}
             onRefreshStatus={refreshServerStatus}
             onReplayTour={() => setShowOnboarding(true)}
+            onEraseAllLocalData={handleEraseAllLocalData}
           />
         )}
       </Suspense>
 
       {showOnboarding && <OnboardingWalkthrough onComplete={handleCompleteOnboarding} />}
     </div>
+    </LanguageProvider>
   );
 }

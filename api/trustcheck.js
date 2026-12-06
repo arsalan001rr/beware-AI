@@ -143,7 +143,7 @@ function normalizeTrustCheckResult(parsed, groundingSources = []) {
 }
 
 export default async function handler(req, res) {
-  setCorsHeaders(res);
+  setCorsHeaders(res, req);
 
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -169,7 +169,7 @@ export default async function handler(req, res) {
     });
   }
 
-  if (!enforceRateLimit(req, res, 'trustcheck', 25, 60_000)) {
+  if (!(await enforceRateLimit(req, res, 'trustcheck', 25, 60_000))) {
     return;
   }
 

@@ -20,7 +20,8 @@ import {
   Bell,
 } from 'lucide-react';
 
-const TOKEN_KEY = 'pause-and-check-family-token-v1';
+const TOKEN_KEY = 'beware-ai-family-token-v1';
+const LEGACY_TOKEN_KEY = 'pause-and-check-family-token-v1';
 
 const CHECKIN_PROMPTS = [
   'Are you safe?',
@@ -40,7 +41,9 @@ const FAMILY_AI_QUESTIONS = [
 ];
 
 export default function FamilyShieldView({ onAuthChange }) {
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
+  const [token, setToken] = useState(
+    () => localStorage.getItem(TOKEN_KEY) || localStorage.getItem(LEGACY_TOKEN_KEY) || ''
+  );
   const [snapshot, setSnapshot] = useState(null);
   const [sseConnected, setSseConnected] = useState(false);
   const [error, setError] = useState('');

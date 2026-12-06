@@ -17,6 +17,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { BrandLogo } from './ui/AxonPrimitives.jsx';
+import { SUPPORTED_LANGUAGES, useI18n } from '../utils/i18nData.js';
 
 const TOOL_MENU_ITEMS = [
   { id: 'upi-bank', label: 'UPI ID Checker', desc: 'Validate VPA, bank handle & reports', Icon: QrCode },
@@ -40,6 +41,7 @@ export default function MainNavigation({
   const [toolsOpen, setToolsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const dropdownRef = useRef(null);
+  const { lang, setLang, t } = useI18n();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 36);
@@ -102,13 +104,13 @@ export default function MainNavigation({
         <BrandLogo onClick={() => navigate('home')} />
 
         {/* Desktop Minimal Editorial Links */}
-        <nav aria-label="Primary navigation" className="hidden items-center gap-8 lg:flex">
+        <nav aria-label="Primary navigation" className="hidden items-center gap-7 lg:flex">
           <button
             type="button"
             onClick={() => scrollToHomeSection('philosophy')}
             className="text-[13px] font-normal tracking-wide text-[#E6ECF8]/85 transition hover:text-white"
           >
-            Our philosophy
+            {t('navPhilosophy')}
           </button>
 
           {/* Security Tools Dropdown */}
@@ -123,7 +125,7 @@ export default function MainNavigation({
                   : 'text-[#E6ECF8]/85 hover:text-white'
               }`}
             >
-              <span>Security tools</span>
+              <span>{t('navTools')}</span>
               <ChevronDown className={`h-3.5 w-3.5 transition ${toolsOpen ? 'rotate-180' : ''}`} />
             </button>
 
@@ -170,7 +172,7 @@ export default function MainNavigation({
               activeView === 'library' ? 'text-[#5496FF]' : 'text-[#E6ECF8]/85 hover:text-white'
             }`}
           >
-            Awareness
+            {t('navAwareness')}
           </button>
 
           <button
@@ -180,7 +182,7 @@ export default function MainNavigation({
               activeView === 'emergency' ? 'text-[#FF7875]' : 'text-[#E6ECF8]/85 hover:text-[#FF7875]'
             }`}
           >
-            Emergency 1930
+            {t('navEmergency')}
           </button>
 
           <button
@@ -190,12 +192,33 @@ export default function MainNavigation({
               activeView === 'about' ? 'text-[#5496FF]' : 'text-[#E6ECF8]/85 hover:text-white'
             }`}
           >
-            About
+            {t('navAbout')}
           </button>
         </nav>
 
-        {/* Right Actions — Nio solid pill CTA + understated utility buttons */}
-        <div className="flex items-center gap-2.5">
+        {/* Right Actions — Language toggle + Nio solid pill CTA + utility buttons */}
+        <div className="flex items-center gap-2">
+          <div
+            role="group"
+            aria-label="Select language"
+            className="hidden items-center rounded-full border border-white/15 bg-white/[0.04] p-0.5 sm:inline-flex"
+          >
+            {SUPPORTED_LANGUAGES.map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                onClick={() => setLang(l.code)}
+                title={l.label}
+                aria-pressed={lang === l.code}
+                className={`rounded-full px-2 py-1 text-[10px] font-bold transition ${
+                  lang === l.code ? 'bg-[#2E7BFF] text-white' : 'text-[#9DB0CE] hover:text-white'
+                }`}
+              >
+                {l.short}
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
             onClick={onOpenPanicMode}
@@ -221,7 +244,7 @@ export default function MainNavigation({
             onClick={() => navigate('upi-bank')}
             className="hidden items-center gap-2 rounded-full bg-[#2E7BFF] px-5 py-2.5 text-xs font-semibold tracking-wide text-white shadow-lg shadow-[#2E7BFF]/25 transition hover:bg-[#5496FF] sm:inline-flex"
           >
-            <span>Check Now</span>
+            <span>{t('navCheckNow')}</span>
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
 
@@ -241,12 +264,34 @@ export default function MainNavigation({
       {mobileOpen && (
         <div className="max-h-[82vh] overflow-y-auto border-t border-white/10 bg-[#0F1D2E] px-5 py-5 lg:hidden">
           <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2 pb-1">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9DB0CE]">
+                Language
+              </span>
+              <div className="flex gap-1.5">
+                {SUPPORTED_LANGUAGES.map((l) => (
+                  <button
+                    key={l.code}
+                    type="button"
+                    onClick={() => setLang(l.code)}
+                    className={`rounded-full px-3 py-1 text-xs font-bold ${
+                      lang === l.code
+                        ? 'bg-[#2E7BFF] text-white'
+                        : 'border border-white/15 text-[#9DB0CE]'
+                    }`}
+                  >
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={() => navigate('upi-bank')}
               className="w-full rounded-full bg-[#2E7BFF] px-5 py-3 text-center text-xs font-semibold tracking-wide text-white"
             >
-              Check Now — UPI &amp; Bank Safety
+              {t('navCheckNow')} — UPI &amp; Bank Safety
             </button>
 
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">

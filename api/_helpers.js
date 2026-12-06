@@ -1,3 +1,5 @@
+import { isSupabaseConfigured, supabaseRpc } from './_supabase.js';
+
 export const ALLOWED_TEXT_MODELS = ['gemini-2.5-flash', 'gemini-2.5-pro'];
 
 export const DEFAULT_LIVE_MODEL = 'gemini-2.5-flash-native-audio-preview-12-2025';
@@ -35,11 +37,11 @@ Do not claim that you have reported a crime, contacted a bank, blocked a transac
 const RATE_BUCKETS = new Map();
 
 export function getClientIp(req) {
-  const xff = req.headers?.['x-forwarded-for'];
+  const xff = req?.headers?.['x-forwarded-for'];
   if (typeof xff === 'string' && xff.trim()) {
     return xff.split(',')[0].trim();
   }
-  return req.socket?.remoteAddress || 'unknown';
+  return req?.socket?.remoteAddress || 'unknown';
 }
 
 export function checkRateLimit(req, bucket = 'default', maxRequests = 30, windowMs = 60_000) {
@@ -50,20 +52,80 @@ export function checkRateLimit(req, bucket = 'default', maxRequests = 30, window
 
   if (!entry || now > entry.resetAt) {
     RATE_BUCKETS.set(key, { count: 1, resetAt: now + windowMs });
-    return { allowed: true, remaining: maxRequests - 1, retryAfterSeconds: 0 };
+    return { allowed: true, remaining: maxRequests - 1, retryAfterSeconds: 0, provider: 'memory' };
   }
 
   entry.count += 1;
   if (entry.count > maxRequests) {
     const retryAfterSeconds = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
-    return { allowed: false, remaining: 0, retryAfterSeconds };
+    return { allowed: false, remaining: 0, retryAfterSeconds, provider: 'memory' };
   }
 
-  return { allowed: true, remaining: maxRequests - entry.count, retryAfterSeconds: 0 };
+  return { allowed: true, remaining: maxRequests - entry.count, retryAfterSeconds: 0, provider: 'memory' };
 }
 
-export function enforceRateLimit(req, res, bucket, maxRequests = 30, windowMs = 60_000) {
-  const status = checkRateLimit(req, bucket, maxRequests, windowMs);
+async function checkUpstashRateLimit(key, maxRequests, windowMs) {
+  const restUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const restToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!restUrl || !restToken) return null;
+
+  try {
+    const base = restUrl.replace(/\/+$/, '');
+    const ttlSec = Math.max(1, Math.ceil(windowMs / 1000));
+    const res = await fetch(`${base}/pipeline`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${restToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify([
+        ['INCR', `rl:${key}`],
+        ['EXPIRE', `rl:${key}`, ttlSec, 'NX'],
+        ['TTL', `rl:${key}`],
+      ]),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const count = Number(data?.[0]?.result || 1);
+    const ttl = Math.max(1, Number(data?.[2]?.result || ttlSec));
+    if (count > maxRequests) {
+      return { allowed: false, remaining: 0, retryAfterSeconds: ttl, provider: 'upstash-redis' };
+    }
+    return { allowed: true, remaining: Math.max(0, maxRequests - count), retryAfterSeconds: 0, provider: 'upstash-redis' };
+  } catch {
+    return null;
+  }
+}
+
+export async function enforceRateLimit(req, res, bucket, maxRequests = 30, windowMs = 60_000) {
+  const key = `${bucket}:${getClientIp(req)}`;
+
+  // 1. Prefer Upstash Redis when configured for cross-edge persistence
+  let status = await checkUpstashRateLimit(key, maxRequests, windowMs);
+
+  // 2. Otherwise use Supabase PostgreSQL shared atomic rate_limits function if configured
+  if (!status && isSupabaseConfigured()) {
+    const rpcRes = await supabaseRpc('check_rate_limit', {
+      p_key: key,
+      p_max: maxRequests,
+      p_window_ms: windowMs,
+    });
+    const row = Array.isArray(rpcRes.data) ? rpcRes.data[0] : rpcRes.data;
+    if (rpcRes.ok && row && typeof row.allowed === 'boolean') {
+      status = {
+        allowed: row.allowed,
+        remaining: Number(row.remaining || 0),
+        retryAfterSeconds: Number(row.retry_after_seconds || 0),
+        provider: 'supabase-postgres',
+      };
+    }
+  }
+
+  // 3. Graceful sliding-window memory fallback
+  if (!status) {
+    status = checkRateLimit(req, bucket, maxRequests, windowMs);
+  }
+
   if (!status.allowed) {
     res.setHeader('Retry-After', String(status.retryAfterSeconds));
     sendJson(res, 429, {
@@ -73,7 +135,47 @@ export function enforceRateLimit(req, res, bucket, maxRequests = 30, windowMs = 
     });
     return false;
   }
+
   return true;
+}
+
+export function isOriginAllowed(req) {
+  const origin = req?.headers?.origin;
+  if (!origin) return true; // Non-CORS / same-origin direct request
+
+  const envOrigins = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  const host = req?.headers?.host;
+  const trusted = new Set([
+    'https://beware-ai-4udo.vercel.app',
+    ...envOrigins,
+    ...(host ? [`https://${host}`, `http://${host}`] : []),
+    'http://localhost:5173',
+    'http://localhost:5174',
+    'http://localhost:5175',
+    'http://localhost:5176',
+    'http://localhost:5177',
+    'http://localhost:5178',
+    'http://127.0.0.1:5173',
+    'http://127.0.0.1:5178',
+  ]);
+
+  return trusted.has(origin);
+}
+
+export function setCorsHeaders(res, req) {
+  const origin = req?.headers?.origin;
+  if (origin && isOriginAllowed(req)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
 }
 
 export function sendJson(res, status, payload) {
@@ -81,14 +183,8 @@ export function sendJson(res, status, payload) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Cache-Control', 'no-store');
   res.end(JSON.stringify(payload));
-}
-
-export function setCorsHeaders(res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
 }
 
 export async function readRequestBody(req) {
@@ -122,17 +218,25 @@ export async function readRequestBody(req) {
   }
 }
 
+export function scrubSafeMessage(msg, fallback) {
+  const clean = String(msg || fallback || 'Upstream service error.')
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED]')
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [REDACTED]')
+    .slice(0, 220);
+  return clean;
+}
+
 export function mapSdkError(err, fallbackMsg) {
   const status = err?.status || err?.statusCode || 502;
-  const message = err?.message || fallbackMsg;
+  const message = scrubSafeMessage(err?.message, fallbackMsg);
   if (status === 429 || /quota|rate/i.test(message)) {
-    return { status: 429, code: 'RATE_LIMITED', error: message };
+    return { status: 429, code: 'RATE_LIMITED', error: 'AI request quota reached temporarily. Please try again shortly.' };
   }
   if (/not found|not supported/i.test(message)) {
-    return { status: 400, code: 'MODEL_UNAVAILABLE', error: message };
+    return { status: 400, code: 'MODEL_UNAVAILABLE', error: 'Selected AI model is currently unavailable.' };
   }
   if (/abort|timeout/i.test(message)) {
-    return { status: 504, code: 'TIMEOUT', error: 'Gemini request timed out. Please try again.' };
+    return { status: 504, code: 'TIMEOUT', error: 'Request timed out. Please try again.' };
   }
-  return { status: 502, code: 'UPSTREAM_ERROR', error: message };
+  return { status: 502, code: 'UPSTREAM_ERROR', error: fallbackMsg || 'Upstream AI service error.' };
 }

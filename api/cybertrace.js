@@ -26,7 +26,7 @@ Respond in clear, structured plain English with sections:
 - Lawful Next Investigative Steps`;
 
 export default async function handler(req, res) {
-  setCorsHeaders(res);
+  setCorsHeaders(res, req);
 
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -45,7 +45,7 @@ export default async function handler(req, res) {
     return sendJson(res, 405, { error: 'Method not allowed.', code: 'METHOD_NOT_ALLOWED' });
   }
 
-  if (!enforceRateLimit(req, res, 'cybertrace', 25, 60_000)) {
+  if (!(await enforceRateLimit(req, res, 'cybertrace', 25, 60_000))) {
     return;
   }
 

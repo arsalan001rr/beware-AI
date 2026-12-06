@@ -28,7 +28,7 @@ const SUGGESTED_QUESTIONS = [
   'How do I report cyber fraud in India?',
 ];
 
-export default function PauseAiVoiceView({ serverStatus }) {
+export default function VoiceShieldView({ serverStatus }) {
   const [voiceState, setVoiceState] = useState('idle'); // idle | connecting | listening | thinking | speaking
   const [sessionMode, setSessionMode] = useState('none'); // none | gemini-live | browser-fallback
   const [isMuted, setIsMuted] = useState(false);

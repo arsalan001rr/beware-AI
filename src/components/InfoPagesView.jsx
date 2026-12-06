@@ -241,9 +241,10 @@ export default function InfoPagesView({ page = 'about', onNavigateView }) {
           Privacy-First Architecture &amp; Zero-Secret Retention
         </h2>
         <p><strong>1. Zero Collection of Banking Secrets:</strong> BEWARE AI never requests, accepts, or stores UPI PINs, ATM PINs, OTPs, CVVs, netbanking passwords, or card numbers.</p>
-        <p><strong>2. Cryptographic Masking for Bank Identifiers:</strong> When you validate a bank account number, digits are masked for display (`••••1234`) and hashed with SHA-256 on the server solely for suspect-report comparison—plaintext account numbers are never stored.</p>
-        <p><strong>3. Local-First Analysis History:</strong> Message scan history and Family Passphrase examples remain inside your browser only. Uploaded screenshots are processed transiently in memory for analysis and are not saved to permanent server storage.</p>
+        <p><strong>2. Cryptographic Masking &amp; Encryption:</strong> Traffic uses HTTPS/TLS in transit. Bank account numbers are masked (`••••1234`) and hashed with SHA-256 on the server solely for suspect-report comparison—plaintext account numbers are never stored.</p>
+        <p><strong>3. Data Minimization &amp; User Deletion Rights (India DPDP Alignment):</strong> Message scan history and Family Passphrase examples remain strictly in your browser (`localStorage`), and screenshots are analyzed transiently in memory without persistent image storage. You can erase all local history, settings, and session tokens anytime via <strong>Settings → Delete Local Data</strong>.</p>
         <p><strong>4. Third-Party Services:</strong> When AI analysis or optional reputation checks run, sanitized prompts or public identifiers (e.g., 11-character IFSC codes) may be sent to configured authorized providers (Google Gemini API, Razorpay Public IFSC Directory, or Google Safe Browsing).</p>
+        <p><strong>5. Consent Notice:</strong> By submitting a suspect identifier or feedback note, you consent to moderation processing of only the non-secret identifier and description provided.</p>
       </section>
     );
   }

@@ -1,9 +1,13 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   sendJson,
   setCorsHeaders,
   readRequestBody,
   enforceRateLimit,
+  isOriginAllowed,
 } from './_helpers.js';
 import {
   sanitizeText,
@@ -13,63 +17,112 @@ import {
   validatePhoneNumber,
   validateSafeUrl,
 } from '../src/utils/validators.js';
-import { getStore, saveStore, hashIdentifier } from './_platformStore.js';
+import {
+  getStore,
+  saveStore,
+  hashIdentifier,
+  mergeOrCreateReport,
+  recordAuditLog,
+  revokeTokenJti,
+  isTokenJtiRevoked,
+  getIntegrationHealth,
+} from './_platformStore.js';
+import { isSupabaseConfigured, supabaseFetch } from './_supabase.js';
 
-const EPHEMERAL_ADMIN_SECRET = crypto.randomBytes(32).toString('hex');
-
-function getAdminSecret() {
-  return (
-    process.env.ADMIN_SECRET?.trim() ||
-    process.env.FAMILY_TOKEN_SECRET?.trim() ||
-    (process.env.ADMIN_PASSWORD
-      ? crypto
-          .createHash('sha256')
-          .update(`${process.env.ADMIN_PASSWORD}:${process.cwd()}:beware-admin`)
-          .digest('hex')
-      : EPHEMERAL_ADMIN_SECRET)
-  );
+function getRequiredAdminSecret() {
+  const secret = process.env.ADMIN_SECRET?.trim();
+  if (!secret || secret.length < 16) return null;
+  return secret;
 }
 
-function signAdminToken(username) {
+function signAdminToken(username, role = 'ADMIN') {
+  const secret = getRequiredAdminSecret();
+  if (!secret) return null;
+
+  const now = Date.now();
   const payload = {
     sub: username,
-    role: 'ADMIN',
-    exp: Date.now() + 8 * 60 * 60 * 1000,
+    role,
+    jti: crypto.randomUUID(),
+    iat: now,
+    exp: now + 8 * 60 * 60 * 1000,
   };
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const sig = crypto
-    .createHmac('sha256', getAdminSecret())
+    .createHmac('sha256', secret)
     .update(encoded)
     .digest('base64url');
   return `${encoded}.${sig}`;
 }
 
-function verifyAdminToken(req) {
+async function verifyAdminToken(req) {
+  const secret = getRequiredAdminSecret();
+  if (!secret) return null;
+
   const auth = req.headers?.authorization || '';
   if (!auth.startsWith('Bearer ')) return null;
   const token = auth.slice(7).trim();
   const [encoded, sig] = token.split('.');
   if (!encoded || !sig) return null;
+
   const expected = crypto
-    .createHmac('sha256', getAdminSecret())
+    .createHmac('sha256', secret)
     .update(encoded)
     .digest('base64url');
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+
   try {
     const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
-    if (!parsed?.exp || Date.now() > parsed.exp || parsed.role !== 'ADMIN') {
-      return null;
-    }
+    if (!parsed?.exp || Date.now() > parsed.exp) return null;
+    if (!['ADMIN', 'MODERATOR'].includes(parsed.role)) return null;
+    if (await isTokenJtiRevoked(parsed.jti)) return null;
     return parsed;
   } catch {
     return null;
   }
 }
 
+function loadSanitizedFamilyOverview() {
+  for (const file of [
+    path.join(process.cwd(), '.familyshield-store.json'),
+    path.join(os.tmpdir(), '.familyshield-store.json'),
+  ]) {
+    try {
+      if (fs.existsSync(file)) {
+        const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+        const groups = Object.values(parsed.groups || {});
+        return {
+          totalUsers: Object.keys(parsed.users || {}).length,
+          totalGroups: groups.length,
+          activeSosCount: groups.reduce(
+            (acc, g) => acc + (g.sosAlerts || []).filter((s) => s.status !== 'Resolved').length,
+            0
+          ),
+          recentGroups: groups.slice(0, 10).map((g) => ({
+            id: g.id,
+            name: g.name,
+            memberCount: Array.isArray(g.memberIds) ? g.memberIds.length : 0,
+            scamAlertCount: Array.isArray(g.scamAlerts) ? g.scamAlerts.length : 0,
+            sosCount: Array.isArray(g.sosAlerts) ? g.sosAlerts.length : 0,
+            createdAt: g.createdAt,
+          })),
+        };
+      }
+    } catch {
+      // Skip unreadable file
+    }
+  }
+  return { totalUsers: 0, totalGroups: 0, activeSosCount: 0, recentGroups: [] };
+}
+
 export default async function handler(req, res) {
-  setCorsHeaders(res);
+  setCorsHeaders(res, req);
+
+  if (!isOriginAllowed(req)) {
+    return sendJson(res, 403, { error: 'Origin not allowed.', code: 'FORBIDDEN_ORIGIN' });
+  }
 
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -87,13 +140,14 @@ export default async function handler(req, res) {
       lastUpdated: store.lastUpdated,
       alerts: (store.alerts || []).filter((a) => a.active !== false),
       awarenessGuides: store.awarenessGuides || [],
-      adminConfigured: Boolean(process.env.ADMIN_PASSWORD?.trim()),
+      adminConfigured: Boolean(process.env.ADMIN_PASSWORD?.trim() && getRequiredAdminSecret()),
     });
   }
 
-  // Public submission: user scam report or feedback (strictly sanitized & rate-limited)
+  // Public submission: user scam report with duplicate detection & rate limiting
   if (req.method === 'POST' && action === 'submit-report') {
-    if (!enforceRateLimit(req, res, 'public-report', 12, 60_000)) return;
+    if (!(await enforceRateLimit(req, res, 'public-report', 12, 60_000))) return;
+
     let body;
     try {
       body = await readRequestBody(req);
@@ -106,11 +160,13 @@ export default async function handler(req, res) {
       : 'upi';
     const rawIdentifier = sanitizeText(body.identifier, 200);
     const category = sanitizeText(body.category || 'Suspected Fraud', 80);
-    const summary = sanitizeText(body.summary, 600);
+    const summary =
+      sanitizeText(body.summary, 600) ||
+      `Suspected ${category} reported via BEWARE AI.`;
 
-    if (!rawIdentifier || !summary) {
+    if (!rawIdentifier) {
       return sendJson(res, 400, {
-        error: 'Both identifier and incident summary are required.',
+        error: 'Identifier is required to submit a report.',
       });
     }
 
@@ -145,29 +201,28 @@ export default async function handler(req, res) {
       displayIdentifier = v.hostname;
     }
 
-    const report = {
-      id: `RPT-${Date.now()}`,
+    const { report, duplicateMerged } = await mergeOrCreateReport({
       identifierType,
       normalizedIdentifier,
       displayIdentifier,
       identifierHash,
       category,
       summary,
-      status: 'REPORTED_UNCONFIRMED',
-      createdAt: new Date().toISOString(),
-    };
+    });
 
-    store.reports = [report, ...(store.reports || []).slice(0, 199)];
-    saveStore();
-    return sendJson(res, 201, {
-      message: 'Report submitted for moderation review. Note: Filing here does not replace official 1930 / cybercrime.gov.in reporting.',
+    return sendJson(res, duplicateMerged ? 200 : 201, {
+      message: duplicateMerged
+        ? `Duplicate identifier merged (${report.reportCount} total reports logged for moderation). Note: Filing here does not replace official 1930 / cybercrime.gov.in reporting.`
+        : 'Report submitted for moderation review. Note: Filing here does not replace official 1930 / cybercrime.gov.in reporting.',
       reportId: report.id,
+      reportCount: report.reportCount,
+      duplicateMerged,
       status: report.status,
     });
   }
 
   if (req.method === 'POST' && action === 'submit-feedback') {
-    if (!enforceRateLimit(req, res, 'public-feedback', 10, 60_000)) return;
+    if (!(await enforceRateLimit(req, res, 'public-feedback', 10, 60_000))) return;
     let body;
     try {
       body = await readRequestBody(req);
@@ -195,22 +250,39 @@ export default async function handler(req, res) {
 
     store.feedback = [item, ...(store.feedback || []).slice(0, 199)];
     saveStore();
+
+    if (isSupabaseConfigured()) {
+      await supabaseFetch('user_feedback', {
+        method: 'POST',
+        body: {
+          id: item.id,
+          name: item.name,
+          topic: item.topic,
+          message: item.message,
+          status: item.status,
+          created_at: item.createdAt,
+        },
+      });
+    }
+
     return sendJson(res, 201, {
       message: 'Thank you. Your feedback has been received safely.',
       feedbackId: item.id,
     });
   }
 
-  // Admin Login
+  // Admin Login — STRICTly requires ADMIN_PASSWORD + cryptographic ADMIN_SECRET (>= 16 chars)
   if (req.method === 'POST' && action === 'login') {
-    if (!enforceRateLimit(req, res, 'admin-login', 10, 60_000)) return;
+    if (!(await enforceRateLimit(req, res, 'admin-login', 8, 60_000))) return;
+
     const configuredPassword = process.env.ADMIN_PASSWORD?.trim();
     const configuredUser = process.env.ADMIN_USERNAME?.trim() || 'admin';
+    const adminSecret = getRequiredAdminSecret();
 
-    if (!configuredPassword) {
+    if (!configuredPassword || !adminSecret) {
       return sendJson(res, 503, {
         error:
-          'Admin authentication is not enabled on this server yet. Set ADMIN_PASSWORD (and optionally ADMIN_USERNAME) in server environment variables.',
+          'Administrator authentication requires BOTH ADMIN_PASSWORD and ADMIN_SECRET (min 16 characters) in server environment variables.',
         code: 'ADMIN_NOT_CONFIGURED',
       });
     }
@@ -233,21 +305,36 @@ export default async function handler(req, res) {
       crypto.timingSafeEqual(Buffer.from(password), Buffer.from(configuredPassword));
 
     if (!userMatches || !passMatches) {
+      await recordAuditLog({
+        actor: username || 'unknown',
+        role: 'ANONYMOUS',
+        action: 'ADMIN_LOGIN_FAILED',
+        target: 'Admin Console',
+      });
       return sendJson(res, 401, {
         error: 'Invalid admin credentials.',
         code: 'INVALID_CREDENTIALS',
       });
     }
 
+    const token = signAdminToken(username, 'ADMIN');
+    await recordAuditLog({
+      actor: username,
+      role: 'ADMIN',
+      action: 'ADMIN_LOGIN_SUCCESS',
+      target: 'Admin Console',
+    });
+
     return sendJson(res, 200, {
-      token: signAdminToken(username),
+      token,
       username,
+      role: 'ADMIN',
       expiresInHours: 8,
     });
   }
 
-  // Protected Admin Endpoints
-  const admin = verifyAdminToken(req);
+  // Protected Admin Endpoints (strict token + role verification)
+  const admin = await verifyAdminToken(req);
   if (!admin) {
     return sendJson(res, 401, {
       error: 'Administrator authentication required.',
@@ -255,15 +342,38 @@ export default async function handler(req, res) {
     });
   }
 
+  if (admin.role !== 'ADMIN') {
+    return sendJson(res, 403, {
+      error: 'Insufficient privileges for administrator action.',
+      code: 'FORBIDDEN',
+    });
+  }
+
+  if (req.method === 'POST' && action === 'logout') {
+    await revokeTokenJti(admin.jti, admin.exp);
+    await recordAuditLog({
+      actor: admin.sub,
+      role: admin.role,
+      action: 'ADMIN_LOGOUT',
+      target: admin.jti,
+    });
+    return sendJson(res, 200, { signedOut: true });
+  }
+
   if (req.method === 'GET' && action === 'dashboard') {
+    const integrations = await getIntegrationHealth();
     return sendJson(res, 200, {
       admin: admin.sub,
+      role: admin.role,
       lastUpdated: store.lastUpdated,
       analytics: store.analytics,
+      integrations,
+      familyOverview: loadSanitizedFamilyOverview(),
       reports: store.reports || [],
       alerts: store.alerts || [],
       awarenessGuides: store.awarenessGuides || [],
       feedback: store.feedback || [],
+      auditLogs: (store.auditLogs || []).slice(0, 40),
     });
   }
 
@@ -276,14 +386,48 @@ export default async function handler(req, res) {
       : report.status;
     report.status = nextStatus;
     saveStore();
+    if (isSupabaseConfigured()) {
+      await supabaseFetch(`user_reports?id=eq.${encodeURIComponent(report.id)}`, {
+        method: 'PATCH',
+        body: { status: nextStatus },
+      });
+    }
+    await recordAuditLog({
+      actor: admin.sub,
+      action: 'MODERATE_REPORT',
+      target: `${report.id} -> ${nextStatus}`,
+    });
     return sendJson(res, 200, { report, reports: store.reports });
+  }
+
+  if (req.method === 'POST' && action === 'delete-report') {
+    const body = await readRequestBody(req);
+    const before = (store.reports || []).length;
+    store.reports = (store.reports || []).filter((r) => r.id !== body.reportId);
+    if (store.reports.length === before) {
+      return sendJson(res, 404, { error: 'Report not found.' });
+    }
+    saveStore();
+    if (isSupabaseConfigured()) {
+      await supabaseFetch(`user_reports?id=eq.${encodeURIComponent(body.reportId)}`, {
+        method: 'DELETE',
+      });
+    }
+    await recordAuditLog({
+      actor: admin.sub,
+      action: 'DELETE_REPORT',
+      target: String(body.reportId || ''),
+    });
+    return sendJson(res, 200, { reports: store.reports });
   }
 
   if (req.method === 'POST' && action === 'save-alert') {
     const body = await readRequestBody(req);
     const title = sanitizeText(body.title, 140);
     const summary = sanitizeText(body.summary, 500);
-    const severity = ['HIGH', 'MEDIUM', 'LOW'].includes(body.severity) ? body.severity : 'HIGH';
+    const severity = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].includes(body.severity)
+      ? body.severity
+      : 'HIGH';
     const category = sanitizeText(body.category || 'Fraud Advisory', 60);
     if (!title || !summary) {
       return sendJson(res, 400, { error: 'Alert title and summary are required.' });
@@ -304,6 +448,26 @@ export default async function handler(req, res) {
       store.alerts = [alert, ...(store.alerts || [])];
     }
     saveStore();
+    if (isSupabaseConfigured()) {
+      await supabaseFetch('scam_alerts?on_conflict=id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates' },
+        body: {
+          id: alert.id,
+          title: alert.title,
+          severity: alert.severity,
+          category: alert.category,
+          summary: alert.summary,
+          active: alert.active,
+          published_at: alert.publishedAt,
+        },
+      });
+    }
+    await recordAuditLog({
+      actor: admin.sub,
+      action: 'SAVE_ALERT',
+      target: `${alert.id} (${alert.severity})`,
+    });
     return sendJson(res, 200, { alerts: store.alerts });
   }
 
@@ -313,6 +477,17 @@ export default async function handler(req, res) {
     if (!alert) return sendJson(res, 404, { error: 'Alert not found.' });
     alert.active = !alert.active;
     saveStore();
+    if (isSupabaseConfigured()) {
+      await supabaseFetch(`scam_alerts?id=eq.${encodeURIComponent(alert.id)}`, {
+        method: 'PATCH',
+        body: { active: alert.active },
+      });
+    }
+    await recordAuditLog({
+      actor: admin.sub,
+      action: 'TOGGLE_ALERT',
+      target: `${alert.id} -> ${alert.active ? 'ACTIVE' : 'PAUSED'}`,
+    });
     return sendJson(res, 200, { alerts: store.alerts });
   }
 
@@ -347,6 +522,28 @@ export default async function handler(req, res) {
       store.awarenessGuides = [guide, ...(store.awarenessGuides || [])];
     }
     saveStore();
+    if (isSupabaseConfigured()) {
+      await supabaseFetch('awareness_guides?on_conflict=id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates' },
+        body: {
+          id: guide.id,
+          slug: guide.slug,
+          title: guide.title,
+          risk_tag: guide.riskTag,
+          summary: guide.summary,
+          red_flags: guide.redFlags,
+          prevention: guide.prevention,
+          if_targeted: guide.ifTargeted,
+          updated_at: guide.updatedAt,
+        },
+      });
+    }
+    await recordAuditLog({
+      actor: admin.sub,
+      action: 'SAVE_GUIDE',
+      target: guide.id,
+    });
     return sendJson(res, 200, { awarenessGuides: store.awarenessGuides });
   }
 
@@ -356,6 +553,17 @@ export default async function handler(req, res) {
     if (!item) return sendJson(res, 404, { error: 'Feedback entry not found.' });
     item.status = item.status === 'REVIEWED' ? 'NEW' : 'REVIEWED';
     saveStore();
+    if (isSupabaseConfigured()) {
+      await supabaseFetch(`user_feedback?id=eq.${encodeURIComponent(item.id)}`, {
+        method: 'PATCH',
+        body: { status: item.status },
+      });
+    }
+    await recordAuditLog({
+      actor: admin.sub,
+      action: 'RESOLVE_FEEDBACK',
+      target: `${item.id} -> ${item.status}`,
+    });
     return sendJson(res, 200, { feedback: store.feedback });
   }
 

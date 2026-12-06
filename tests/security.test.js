@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   sanitizeText,
   validateUpiId,
@@ -10,11 +13,14 @@ import {
 } from '../src/utils/validators.js';
 import { analyzeLink } from '../src/utils/linkAnalyzer.js';
 import { analyzeWithRules } from '../src/utils/ruleBasedAnalyzer.js';
-import { checkRateLimit } from '../api/_helpers.js';
+import { checkRateLimit, enforceRateLimit, isOriginAllowed } from '../api/_helpers.js';
+import { checkDatabaseHealth } from '../api/_supabase.js';
 import verifyPaymentHandler from '../api/verify-payment.js';
 import verifyPhoneHandler from '../api/verify-phone.js';
 import verifyUrlHandler from '../api/verify-url.js';
 import adminHandler from '../api/admin.js';
+import analyzeHandler from '../api/analyze.js';
+import familyHandler from '../api/family.js';
 
 function createMockReqRes({ method = 'GET', url = '/api/test', body = undefined, headers = {} } = {}) {
   const req = {
@@ -125,16 +131,25 @@ test('analyzeWithRules classifies Digital Arrest scam text as HIGH risk', () => 
   assert.ok(res.riskScore >= 60);
 });
 
-test('checkRateLimit enforces request cap within sliding window', () => {
+test('checkRateLimit and enforceRateLimit enforce 429 + Retry-After', async () => {
   const fakeReq = { headers: { 'x-forwarded-for': '203.0.113.42' } };
-  const first = checkRateLimit(fakeReq, 'test-bucket', 2, 60_000);
-  const second = checkRateLimit(fakeReq, 'test-bucket', 2, 60_000);
+  assert.equal(checkRateLimit(fakeReq, 'test-bucket', 2, 60_000).allowed, true);
+  assert.equal(checkRateLimit(fakeReq, 'test-bucket', 2, 60_000).allowed, true);
   const third = checkRateLimit(fakeReq, 'test-bucket', 2, 60_000);
-
-  assert.equal(first.allowed, true);
-  assert.equal(second.allowed, true);
   assert.equal(third.allowed, false);
   assert.ok(third.retryAfterSeconds >= 1);
+
+  const r1 = createMockReqRes({ headers: { 'x-forwarded-for': '203.0.113.99' } });
+  const r2 = createMockReqRes({ headers: { 'x-forwarded-for': '203.0.113.99' } });
+  assert.equal(await enforceRateLimit(r1.req, r1.res, 'api-rl-test', 1, 60_000), true);
+  assert.equal(await enforceRateLimit(r2.req, r2.res, 'api-rl-test', 1, 60_000), false);
+  assert.equal(r2.res.statusCode, 429);
+  assert.ok(Number(r2.headers['retry-after']) >= 1);
+});
+
+test('CORS origin helper rejects untrusted origins and allows production domain', () => {
+  assert.equal(isOriginAllowed({ headers: { origin: 'https://beware-ai-4udo.vercel.app' } }), true);
+  assert.equal(isOriginAllowed({ headers: { origin: 'https://evil-phish.example' } }), false);
 });
 
 test('API verify-payment rejects PIN-length account input and masks valid account output', async () => {
@@ -179,20 +194,181 @@ test('API verify-phone and verify-url validate inputs and never execute unsafe s
   assert.equal(urlXss.getJson().dangerousScheme, true);
 });
 
-test('API admin enforces authentication on admin dashboard and allows sanitized public feed', async () => {
-  const unauth = createMockReqRes({
-    method: 'GET',
-    url: '/api/admin?action=dashboard',
-  });
-  await adminHandler(unauth.req, unauth.res);
-  assert.equal(unauth.res.statusCode, 401);
+test('API analyze handles missing GEMINI_API_KEY gracefully with 503', async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const reqRes = createMockReqRes({
+      method: 'POST',
+      url: '/api/analyze',
+      body: { message: 'Test message' },
+    });
+    await analyzeHandler(reqRes.req, reqRes.res);
+    assert.equal(reqRes.res.statusCode, 503);
+    assert.equal(reqRes.getJson().code, 'NO_API_KEY');
+  } finally {
+    if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+  }
+});
 
-  const pub = createMockReqRes({
-    method: 'GET',
-    url: '/api/admin?action=public-feed',
-  });
-  await adminHandler(pub.req, pub.res);
-  assert.equal(pub.res.statusCode, 200);
-  assert.ok(Array.isArray(pub.getJson().alerts));
-  assert.ok(Array.isArray(pub.getJson().awarenessGuides));
+test('API family refuses login/register when FAMILY_TOKEN_SECRET is missing (no deterministic fallback)', async () => {
+  const prevSecret = process.env.FAMILY_TOKEN_SECRET;
+  delete process.env.FAMILY_TOKEN_SECRET;
+  try {
+    const reqRes = createMockReqRes({
+      method: 'POST',
+      url: '/api/family?action=login',
+      body: { email: 'user@example.com', password: 'password123' },
+    });
+    await familyHandler(reqRes.req, reqRes.res);
+    assert.equal(reqRes.res.statusCode, 503);
+    assert.equal(reqRes.getJson().code, 'FAMILY_SECRET_NOT_CONFIGURED');
+  } finally {
+    if (prevSecret !== undefined) process.env.FAMILY_TOKEN_SECRET = prevSecret;
+  }
+});
+
+test('API admin enforces strict secrets, role access, token revocation, and duplicate report merging', async () => {
+  const prevPass = process.env.ADMIN_PASSWORD;
+  const prevUser = process.env.ADMIN_USERNAME;
+  const prevSec = process.env.ADMIN_SECRET;
+  delete process.env.ADMIN_PASSWORD;
+  delete process.env.ADMIN_SECRET;
+
+  try {
+    // 1. Missing secrets must return 503 rather than falling back to hardcoded/deterministic creds
+    const missingCfg = createMockReqRes({
+      method: 'POST',
+      url: '/api/admin?action=login',
+      body: { username: 'admin', password: 'any' },
+    });
+    await adminHandler(missingCfg.req, missingCfg.res);
+    assert.equal(missingCfg.res.statusCode, 503);
+    assert.equal(missingCfg.getJson().code, 'ADMIN_NOT_CONFIGURED');
+
+    // 2. Unauthenticated dashboard request returns 401
+    const unauth = createMockReqRes({ method: 'GET', url: '/api/admin?action=dashboard' });
+    await adminHandler(unauth.req, unauth.res);
+    assert.equal(unauth.res.statusCode, 401);
+
+    // 3. Configure strong test credentials for auth lifecycle + replay test
+    process.env.ADMIN_USERNAME = 'secadmin';
+    process.env.ADMIN_PASSWORD = 'StrongTestPassword!99';
+    process.env.ADMIN_SECRET = '0123456789abcdef0123456789abcdef';
+
+    const loginRes = createMockReqRes({
+      method: 'POST',
+      url: '/api/admin?action=login',
+      body: { username: 'secadmin', password: 'StrongTestPassword!99' },
+    });
+    await adminHandler(loginRes.req, loginRes.res);
+    assert.equal(loginRes.res.statusCode, 200);
+    const { token } = loginRes.getJson();
+    assert.ok(token);
+
+    // 4. Non-admin role escalation attempt signed with same secret must be rejected (403)
+    const fakeModPayload = Buffer.from(
+      JSON.stringify({ sub: 'mod', role: 'MODERATOR', jti: 'mod-jti-1', exp: Date.now() + 60000 })
+    ).toString('base64url');
+    const fakeModSig = crypto
+      .createHmac('sha256', process.env.ADMIN_SECRET)
+      .update(fakeModPayload)
+      .digest('base64url');
+    const modAttempt = createMockReqRes({
+      method: 'GET',
+      url: '/api/admin?action=dashboard',
+      headers: { authorization: `Bearer ${fakeModPayload}.${fakeModSig}` },
+    });
+    await adminHandler(modAttempt.req, modAttempt.res);
+    assert.equal(modAttempt.res.statusCode, 403);
+
+    // 5. Valid admin can view dashboard + health + audit logs
+    const dashRes = createMockReqRes({
+      method: 'GET',
+      url: '/api/admin?action=dashboard',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    await adminHandler(dashRes.req, dashRes.res);
+    assert.equal(dashRes.res.statusCode, 200);
+    assert.ok(dashRes.getJson().integrations);
+    assert.ok(Array.isArray(dashRes.getJson().auditLogs));
+
+    // 6. Logout revokes token JTI so replay is blocked with 401
+    const logoutRes = createMockReqRes({
+      method: 'POST',
+      url: '/api/admin?action=logout',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    await adminHandler(logoutRes.req, logoutRes.res);
+    assert.equal(logoutRes.res.statusCode, 200);
+
+    const replayRes = createMockReqRes({
+      method: 'GET',
+      url: '/api/admin?action=dashboard',
+      headers: { authorization: `Bearer ${token}` },
+    });
+    await adminHandler(replayRes.req, replayRes.res);
+    assert.equal(replayRes.res.statusCode, 401);
+
+    // 7. Public duplicate report merging (same identifier twice merges count)
+    const rep1 = createMockReqRes({
+      method: 'POST',
+      url: '/api/admin?action=submit-report',
+      body: { identifierType: 'upi', identifier: 'fraud.dup.test@okaxis', category: 'UPI / Payment Fraud' },
+    });
+    await adminHandler(rep1.req, rep1.res);
+    assert.equal(rep1.res.statusCode, 201);
+    assert.equal(rep1.getJson().reportCount, 1);
+
+    const rep2 = createMockReqRes({
+      method: 'POST',
+      url: '/api/admin?action=submit-report',
+      body: { identifierType: 'upi', identifier: 'fraud.dup.test@okaxis', category: 'UPI / Payment Fraud' },
+    });
+    await adminHandler(rep2.req, rep2.res);
+    assert.equal(rep2.res.statusCode, 200);
+    assert.equal(rep2.getJson().duplicateMerged, true);
+    assert.ok(rep2.getJson().reportCount >= 2);
+  } finally {
+    if (prevPass === undefined) delete process.env.ADMIN_PASSWORD;
+    else process.env.ADMIN_PASSWORD = prevPass;
+    if (prevUser === undefined) delete process.env.ADMIN_USERNAME;
+    else process.env.ADMIN_USERNAME = prevUser;
+    if (prevSec === undefined) delete process.env.ADMIN_SECRET;
+    else process.env.ADMIN_SECRET = prevSec;
+  }
+});
+
+test('Database health gracefully reports local-fallback when Supabase credentials are unset', async () => {
+  const prevUrl = process.env.SUPABASE_URL;
+  const prevKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const db = await checkDatabaseHealth();
+    assert.equal(db.configured, false);
+    assert.equal(db.mode, 'local-fallback');
+  } finally {
+    if (prevUrl !== undefined) process.env.SUPABASE_URL = prevUrl;
+    if (prevKey !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = prevKey;
+  }
+});
+
+test('Security headers, CSP, robots.txt, and sitemap.xml are present', () => {
+  const vercelCfg = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf8'));
+  const hdrs = vercelCfg.headers?.[0]?.headers || [];
+  const names = new Set(hdrs.map((h) => h.key));
+  for (const required of [
+    'Strict-Transport-Security',
+    'X-Content-Type-Options',
+    'X-Frame-Options',
+    'Referrer-Policy',
+    'Permissions-Policy',
+    'Content-Security-Policy',
+  ]) {
+    assert.ok(names.has(required), `Missing header ${required}`);
+  }
+  assert.ok(fs.existsSync(path.join(process.cwd(), 'public/robots.txt')));
+  assert.ok(fs.existsSync(path.join(process.cwd(), 'public/sitemap.xml')));
+  assert.ok(fs.existsSync(path.join(process.cwd(), 'supabase/migrations/001_initial_schema.sql')));
 });

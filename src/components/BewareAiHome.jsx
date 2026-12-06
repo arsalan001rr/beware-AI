@@ -16,6 +16,7 @@ import {
   Headphones,
 } from 'lucide-react';
 import { BrandLogo } from './ui/AxonPrimitives.jsx';
+import { useI18n } from '../utils/i18nData.js';
 
 const FAQ_ITEMS = [
   {
@@ -207,6 +208,7 @@ export default function BewareAiHome({
 }) {
   const [alerts, setAlerts] = useState(FALLBACK_ALERTS);
   const [openFaq, setOpenFaq] = useState(0);
+  const { t } = useI18n();
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -276,20 +278,20 @@ export default function BewareAiHome({
                 isAiActive ? 'bg-[#22C55E]' : 'bg-[#FF7A2F]'
               }`}
             />
-            <span>STOP. CHECK. STAY SAFE. • YOUR AI SAFETY COMPANION</span>
+            <span>{t('heroEyebrow')}</span>
           </div>
 
           {/* Mixed-Type Editorial H1 (Manrope light + Cormorant Garamond italic) */}
           <h1 className="mt-7 max-w-4xl font-editorial text-4xl leading-[1.08] font-light tracking-tight text-white sm:text-6xl lg:text-[72px]">
-            Think Before You Trust.
+            {t('heroTitleTop')}
             <br />
             <span className="font-display font-normal italic text-[#5496FF]">
-              Verify Before You Pay.
+              {t('heroTitleAccent')}
             </span>
           </h1>
 
           <p className="mt-6 max-w-xl text-sm leading-relaxed font-light text-[#9DB0CE] sm:text-base">
-            Calm, transparent digital fraud verification built for India. Inspect UPI IDs, bank IFSC branches, phone numbers, phishing links, panic messages, and family impersonation attempts before sending a rupee.
+            {t('heroSubtitle')}
           </p>
 
           {/* Dual Pill CTAs */}
@@ -299,7 +301,7 @@ export default function BewareAiHome({
               onClick={() => onOpenTool('upi-bank')}
               className="inline-flex items-center gap-2.5 rounded-full bg-[#2E7BFF] px-7 py-3.5 text-xs font-semibold tracking-wide text-white shadow-xl shadow-[#2E7BFF]/30 transition hover:bg-[#5496FF]"
             >
-              <span>Check Now</span>
+              <span>{t('navCheckNow')}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
 
@@ -308,7 +310,7 @@ export default function BewareAiHome({
               onClick={onOpenPanicMode}
               className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.04] px-6 py-3.5 text-xs font-medium tracking-wide text-white transition hover:border-[#FF4D4F] hover:bg-[#FF4D4F]/15 hover:text-[#FF7875]"
             >
-              <span>Emergency 1930</span>
+              <span>{t('ctaEmergency')}</span>
             </button>
           </div>
 
@@ -317,20 +319,20 @@ export default function BewareAiHome({
             {[
               {
                 id: 'upi-bank',
-                title: 'UPI & Bank Check',
-                sub: 'VPA handle & IFSC lookup',
+                title: t('tileUpiTitle'),
+                sub: t('tileUpiSub'),
                 Icon: QrCode,
               },
               {
                 id: 'family',
-                title: 'Family Shield',
-                sub: 'Impersonation & voice defense',
+                title: t('tileFamilyTitle'),
+                sub: t('tileFamilySub'),
                 Icon: Users,
               },
               {
                 id: 'shield',
-                title: 'Message & URL AI',
-                sub: 'SMS, phone & phishing check',
+                title: t('tileMsgTitle'),
+                sub: t('tileMsgSub'),
                 Icon: ShieldCheck,
               },
             ].map((item) => {

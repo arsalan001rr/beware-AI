@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Flag } from 'lucide-react';
+import { Flag, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 
 const DEFAULT_CATEGORIES = [
   'UPI / Payment Fraud',
+  'QR Code Scam',
   'Phishing / Fake Website',
   'Fake Bank / KYC Call',
   'Digital Arrest Extortion',
@@ -20,14 +21,15 @@ export default function ReportIdentifierBox({
   const [open, setOpen] = useState(false);
   const [category, setCategory] = useState(DEFAULT_CATEGORIES[0]);
   const [summary, setSummary] = useState('');
-  const [feedback, setFeedback] = useState('');
+  const [feedback, setFeedback] = useState({ type: '', text: '' });
   const [busy, setBusy] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setFeedback('');
-    if (!String(identifierValue || '').trim() || !summary.trim()) {
-      setFeedback(`Enter a ${label} above and describe what happened.`);
+    setFeedback({ type: '', text: '' });
+
+    if (!String(identifierValue || '').trim()) {
+      setFeedback({ type: 'error', text: `Please enter a ${label} above before submitting a report.` });
       return;
     }
 
@@ -41,20 +43,21 @@ export default function ReportIdentifierBox({
           identifier: identifierValue,
           ifsc: ifscValue || undefined,
           category,
-          summary,
+          summary: summary.trim() || undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setFeedback(data.error || 'Unable to submit report.');
+        setFeedback({ type: 'error', text: data.error || 'Unable to submit report.' });
       } else {
-        setFeedback(data.message);
+        setFeedback({ type: 'success', text: data.message });
         setSummary('');
       }
     } catch {
-      setFeedback(
-        'Server unreachable right now. For active cyber fraud, call 1930 or report at cybercrime.gov.in.'
-      );
+      setFeedback({
+        type: 'error',
+        text: 'Server unreachable right now. For active cyber fraud, call 1930 or report at cybercrime.gov.in.',
+      });
     } finally {
       setBusy(false);
     }
@@ -105,19 +108,37 @@ export default function ReportIdentifierBox({
             rows={2}
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
-            placeholder="Briefly describe how this identifier was used (never include OTPs, PINs, or passwords)."
-            aria-label="Report incident summary"
+            placeholder="Optional description of what happened (never include OTPs, UPI PINs, or banking passwords)."
+            aria-label="Report incident description (optional)"
             className="w-full rounded-lg border border-white/15 bg-[#060B18] px-3 py-2 text-xs text-white placeholder-[#9DB0CE]/50 focus:border-[#2E7BFF] focus:outline-none"
           />
+          <p className="text-[10px] text-[#9DB0CE]">
+            By submitting, you consent to moderation storage of this reported identifier (bank accounts are SHA-256 hashed only). Never submit personal secrets.
+          </p>
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="submit"
               disabled={busy}
-              className="rounded-lg bg-[#FF7A2F] px-4 py-2 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-orange-400 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF7A2F] px-4 py-2 text-xs font-bold uppercase tracking-wider text-black transition hover:bg-orange-400 disabled:opacity-50"
             >
-              {busy ? 'Submitting...' : 'Submit for Moderation'}
+              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              <span>{busy ? 'Submitting...' : 'Submit for Moderation'}</span>
             </button>
-            {feedback && <p className="text-xs text-[#4ADE80]">{feedback}</p>}
+            {feedback.text && (
+              <p
+                role={feedback.type === 'error' ? 'alert' : 'status'}
+                className={`inline-flex items-center gap-1.5 text-xs ${
+                  feedback.type === 'error' ? 'text-[#FF7875]' : 'text-[#4ADE80]'
+                }`}
+              >
+                {feedback.type === 'error' ? (
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                ) : (
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                )}
+                <span>{feedback.text}</span>
+              </p>
+            )}
           </div>
         </form>
       )}
