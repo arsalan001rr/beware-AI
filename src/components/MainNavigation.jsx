@@ -14,19 +14,19 @@ import {
   Mic,
   UserCheck,
   MapPin,
-  SearchCheck,
+  ArrowRight,
 } from 'lucide-react';
 import { BrandLogo } from './ui/AxonPrimitives.jsx';
 
 const TOOL_MENU_ITEMS = [
-  { id: 'upi-bank', label: 'UPI ID Checker', desc: 'Validate VPA & suspect reports', Icon: QrCode },
-  { id: 'bank-checker', label: 'Bank Account & IFSC', desc: 'Branch metadata & hashed check', Icon: Landmark },
+  { id: 'upi-bank', label: 'UPI ID Checker', desc: 'Validate VPA, bank handle & reports', Icon: QrCode },
+  { id: 'bank-checker', label: 'Bank Account & IFSC', desc: 'Branch metadata & SHA-256 check', Icon: Landmark },
   { id: 'family', label: 'Family Impersonation Shield', desc: 'Passphrase, callbacks & live circle', Icon: Users },
   { id: 'shield', label: 'AI Scam Message Detector', desc: 'Analyze SMS, WhatsApp & screenshots', Icon: MessageSquareWarning },
   { id: 'phone', label: 'Phone Number Checker', desc: 'Country code & threat intel check', Icon: Phone },
   { id: 'links', label: 'Website & URL Checker', desc: 'Inspect phishing links safely', Icon: Link2 },
-  { id: 'trustcheck', label: 'TrustCheck Caller AI', desc: 'Independent organisation verification', Icon: UserCheck },
-  { id: 'voice', label: 'Voice Safety Assistant', desc: 'Real-time AI guidance during calls', Icon: Mic },
+  { id: 'trustcheck', label: 'TrustCheck Caller AI', desc: 'Independent caller verification', Icon: UserCheck },
+  { id: 'voice', label: 'Voice Safety Assistant', desc: 'Real-time AI guidance on calls', Icon: Mic },
   { id: 'cybertrace', label: 'CyberTrace Forensics', desc: 'Evidence & IP region intelligence', Icon: MapPin },
 ];
 
@@ -38,7 +38,15 @@ export default function MainNavigation({
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -67,21 +75,40 @@ export default function MainNavigation({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  return (
-    <header className="fixed top-0 right-0 left-0 z-40 border-b border-white/10 bg-[#060B18]/88 backdrop-blur-xl">
-      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10">
-        <BrandLogo subtitle onClick={() => navigate('home')} />
+  const scrollToHomeSection = (sectionId) => {
+    setToolsOpen(false);
+    setMobileOpen(false);
+    if (activeView !== 'home') {
+      onNavigateView('home');
+      setTimeout(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      }, 120);
+      return;
+    }
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+  };
 
-        {/* Desktop Nav */}
-        <nav aria-label="Primary navigation" className="hidden items-center gap-6 lg:flex">
+  const solidHeader = scrolled || activeView !== 'home';
+
+  return (
+    <header
+      className={`fixed top-0 right-0 left-0 z-40 transition-all duration-300 ${
+        solidHeader
+          ? 'border-b border-white/10 bg-[#0F1D2E]/94 shadow-lg shadow-black/20 backdrop-blur-xl'
+          : 'bg-transparent'
+      }`}
+    >
+      <div className="mx-auto flex h-[84px] w-full max-w-[1400px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
+        <BrandLogo onClick={() => navigate('home')} />
+
+        {/* Desktop Minimal Editorial Links */}
+        <nav aria-label="Primary navigation" className="hidden items-center gap-8 lg:flex">
           <button
             type="button"
-            onClick={() => navigate('home')}
-            className={`text-xs font-semibold tracking-wide transition ${
-              activeView === 'home' ? 'text-[#5496FF]' : 'text-[#9DB0CE] hover:text-white'
-            }`}
+            onClick={() => scrollToHomeSection('philosophy')}
+            className="text-[13px] font-normal tracking-wide text-[#E6ECF8]/85 transition hover:text-white"
           >
-            Home
+            Our philosophy
           </button>
 
           {/* Security Tools Dropdown */}
@@ -90,18 +117,18 @@ export default function MainNavigation({
               type="button"
               aria-expanded={toolsOpen}
               onClick={() => setToolsOpen((v) => !v)}
-              className={`inline-flex items-center gap-1 text-xs font-semibold tracking-wide transition ${
+              className={`inline-flex items-center gap-1 text-[13px] font-normal tracking-wide transition ${
                 ['upi-bank', 'bank-checker', 'family', 'shield', 'phone', 'links', 'trustcheck', 'voice', 'cybertrace', 'tools'].includes(activeView)
                   ? 'text-[#5496FF]'
-                  : 'text-[#9DB0CE] hover:text-white'
+                  : 'text-[#E6ECF8]/85 hover:text-white'
               }`}
             >
-              <span>Security Tools</span>
+              <span>Security tools</span>
               <ChevronDown className={`h-3.5 w-3.5 transition ${toolsOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {toolsOpen && (
-              <div className="absolute top-full left-0 mt-3 w-[560px] rounded-2xl border border-white/15 bg-[#0B1325] p-3 shadow-2xl shadow-black/60">
+              <div className="absolute top-full left-0 mt-4 w-[560px] rounded-2xl border border-white/15 bg-[#0F1D2E] p-3.5 shadow-2xl shadow-black/60">
                 <div className="grid grid-cols-2 gap-1.5">
                   {TOOL_MENU_ITEMS.map((item) => {
                     const Icon = item.Icon;
@@ -110,13 +137,13 @@ export default function MainNavigation({
                         key={item.id}
                         type="button"
                         onClick={() => navigate(item.id)}
-                        className="flex items-start gap-2.5 rounded-xl p-2.5 text-left transition hover:bg-[#111C33]"
+                        className="flex items-start gap-2.5 rounded-xl p-2.5 text-left transition hover:bg-white/[0.06]"
                       >
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#2E7BFF]/30 bg-[#060B18] text-[#5496FF]">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#2E7BFF]/35 bg-[#08111E] text-[#5496FF]">
                           <Icon className="h-4 w-4" />
                         </div>
                         <div>
-                          <p className="text-xs font-bold text-white">{item.label}</p>
+                          <p className="text-xs font-semibold text-white">{item.label}</p>
                           <p className="text-[11px] text-[#9DB0CE]">{item.desc}</p>
                         </div>
                       </button>
@@ -127,7 +154,7 @@ export default function MainNavigation({
                   <button
                     type="button"
                     onClick={() => navigate('tools')}
-                    className="w-full rounded-lg px-3 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-[#5496FF] hover:bg-[#111C33]"
+                    className="w-full rounded-lg px-3 py-1.5 text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5496FF] hover:bg-white/5"
                   >
                     View Complete Tools Directory
                   </button>
@@ -139,18 +166,18 @@ export default function MainNavigation({
           <button
             type="button"
             onClick={() => navigate('library')}
-            className={`text-xs font-semibold tracking-wide transition ${
-              activeView === 'library' ? 'text-[#5496FF]' : 'text-[#9DB0CE] hover:text-white'
+            className={`text-[13px] font-normal tracking-wide transition ${
+              activeView === 'library' ? 'text-[#5496FF]' : 'text-[#E6ECF8]/85 hover:text-white'
             }`}
           >
-            Awareness Library
+            Awareness
           </button>
 
           <button
             type="button"
             onClick={() => navigate('emergency')}
-            className={`text-xs font-semibold tracking-wide transition ${
-              activeView === 'emergency' ? 'text-[#FF7875]' : 'text-[#9DB0CE] hover:text-[#FF7875]'
+            className={`text-[13px] font-normal tracking-wide transition ${
+              activeView === 'emergency' ? 'text-[#FF7875]' : 'text-[#E6ECF8]/85 hover:text-[#FF7875]'
             }`}
           >
             Emergency 1930
@@ -159,41 +186,43 @@ export default function MainNavigation({
           <button
             type="button"
             onClick={() => navigate('about')}
-            className={`text-xs font-semibold tracking-wide transition ${
-              activeView === 'about' ? 'text-[#5496FF]' : 'text-[#9DB0CE] hover:text-white'
+            className={`text-[13px] font-normal tracking-wide transition ${
+              activeView === 'about' ? 'text-[#5496FF]' : 'text-[#E6ECF8]/85 hover:text-white'
             }`}
           >
             About
           </button>
         </nav>
 
-        {/* Right Actions */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => navigate('upi-bank')}
-            className="hidden items-center gap-1.5 rounded-lg bg-[#2E7BFF] px-4 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-md shadow-[#2E7BFF]/25 transition hover:bg-[#5496FF] sm:inline-flex"
-          >
-            <SearchCheck className="h-3.5 w-3.5" />
-            <span>Check Now</span>
-          </button>
-
+        {/* Right Actions — Nio solid pill CTA + understated utility buttons */}
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={onOpenPanicMode}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#FF4D4F]/50 bg-[#FF4D4F]/15 px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#FF7875] transition hover:bg-[#FF4D4F] hover:text-white"
+            title="Emergency Scam Response (1930)"
+            aria-label="Open emergency scam response"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#FF4D4F]/45 bg-[#FF4D4F]/12 px-3 py-2 text-[11px] font-semibold text-[#FF7875] transition hover:bg-[#FF4D4F] hover:text-white"
           >
             <AlertOctagon className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">SOS</span>
+            <span className="hidden xl:inline">SOS 1930</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenSettings}
             aria-label="Open settings"
-            className="inline-flex items-center justify-center rounded-lg border border-white/15 bg-[#0B1325] p-2 text-[#E6ECF8] transition hover:border-[#2E7BFF]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-[#E6ECF8] transition hover:border-[#2E7BFF]"
           >
-            <Settings className="h-4 w-4" />
+            <Settings className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('upi-bank')}
+            className="hidden items-center gap-2 rounded-full bg-[#2E7BFF] px-5 py-2.5 text-xs font-semibold tracking-wide text-white shadow-lg shadow-[#2E7BFF]/25 transition hover:bg-[#5496FF] sm:inline-flex"
+          >
+            <span>Check Now</span>
+            <ArrowRight className="h-3.5 w-3.5" />
           </button>
 
           <button
@@ -201,21 +230,21 @@ export default function MainNavigation({
             onClick={() => setMobileOpen((v) => !v)}
             aria-label="Toggle navigation menu"
             aria-expanded={mobileOpen}
-            className="inline-flex items-center justify-center rounded-lg border border-white/15 bg-[#0B1325] p-2 text-white lg:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-white lg:hidden"
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </div>
 
-      {/* Mobile Menu Drawer */}
+      {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="max-h-[80vh] overflow-y-auto border-t border-white/10 bg-[#0B1325] px-4 py-4 lg:hidden">
-          <div className="space-y-2">
+        <div className="max-h-[82vh] overflow-y-auto border-t border-white/10 bg-[#0F1D2E] px-5 py-5 lg:hidden">
+          <div className="space-y-3">
             <button
               type="button"
               onClick={() => navigate('upi-bank')}
-              className="w-full rounded-xl bg-[#2E7BFF] px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-white"
+              className="w-full rounded-full bg-[#2E7BFF] px-5 py-3 text-center text-xs font-semibold tracking-wide text-white"
             >
               Check Now — UPI &amp; Bank Safety
             </button>
@@ -226,7 +255,7 @@ export default function MainNavigation({
                   key={item.id}
                   type="button"
                   onClick={() => navigate(item.id)}
-                  className="rounded-xl border border-white/10 bg-[#060B18] px-3.5 py-2.5 text-left text-xs font-semibold text-white"
+                  className="rounded-xl border border-white/10 bg-[#08111E] px-3.5 py-2.5 text-left text-xs font-medium text-white"
                 >
                   {item.label}
                 </button>
@@ -237,21 +266,21 @@ export default function MainNavigation({
               <button
                 type="button"
                 onClick={() => navigate('library')}
-                className="rounded-xl border border-white/10 bg-[#060B18] px-3 py-2 text-center text-xs font-semibold text-[#9DB0CE]"
+                className="rounded-full border border-white/15 px-3 py-2 text-center text-xs text-[#9DB0CE]"
               >
-                Library
+                Awareness
               </button>
               <button
                 type="button"
                 onClick={() => navigate('emergency')}
-                className="rounded-xl border border-[#FF4D4F]/35 bg-[#FF4D4F]/10 px-3 py-2 text-center text-xs font-bold text-[#FF7875]"
+                className="rounded-full border border-[#FF4D4F]/40 bg-[#FF4D4F]/10 px-3 py-2 text-center text-xs font-semibold text-[#FF7875]"
               >
                 1930 Help
               </button>
               <button
                 type="button"
                 onClick={() => navigate('about')}
-                className="rounded-xl border border-white/10 bg-[#060B18] px-3 py-2 text-center text-xs font-semibold text-[#9DB0CE]"
+                className="rounded-full border border-white/15 px-3 py-2 text-center text-xs text-[#9DB0CE]"
               >
                 About
               </button>

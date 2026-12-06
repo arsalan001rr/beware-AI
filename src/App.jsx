@@ -405,10 +405,12 @@ export default function App() {
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#060B18] text-[#F4F7FC]">
-      <Suspense fallback={null}>
-        <ParticleBackground />
-      </Suspense>
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#0F1D2E] text-[#F4F7FC]">
+      {activeView !== 'home' && (
+        <Suspense fallback={null}>
+          <ParticleBackground />
+        </Suspense>
+      )}
 
       <MainNavigation
         activeView={activeView}

@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react';
 
-export function BewareAiMark({ className = 'h-9 w-9' }) {
+export function BewareAiMark({ className = 'h-8 w-8' }) {
   return (
     <svg
       viewBox="0 0 64 64"
@@ -8,51 +8,49 @@ export function BewareAiMark({ className = 'h-9 w-9' }) {
       className={className}
       aria-hidden="true"
     >
-      <rect
-        x="2"
-        y="2"
-        width="60"
-        height="60"
-        rx="14"
-        fill="#0B1325"
-        stroke="rgba(84, 150, 255, 0.38)"
-        strokeWidth="2"
-      />
       <path
-        d="M32 10L14 17.5V31C14 42.6 21.7 51.3 32 54.5C42.3 51.3 50 42.6 50 31V17.5L32 10Z"
-        fill="#111C33"
+        d="M32 8L12 16.5V31.5C12 44.2 20.5 53.7 32 57C43.5 53.7 52 44.2 52 31.5V16.5L32 8Z"
+        fill="#0F1D2E"
         stroke="#2E7BFF"
-        strokeWidth="2.5"
+        strokeWidth="2.75"
         strokeLinejoin="round"
       />
       <path
-        d="M32 21L35 28L42 31L35 34L32 41L29 34L22 31L29 28L32 21Z"
+        d="M32 20L35.2 27.6L43 31L35.2 34.4L32 42L28.8 34.4L21 31L28.8 27.6L32 20Z"
         fill="#FFFFFF"
       />
-      <circle cx="47" cy="15" r="3.5" fill="#FF4D4F" />
+      <circle cx="48" cy="14" r="3.5" fill="#FF4D4F" />
     </svg>
   );
 }
 
-export function BrandLogo({ onClick, subtitle = false }) {
+export function BrandLogo({ onClick, subtitle = false, darkText = false }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-3 text-left transition hover:opacity-90"
+      className="inline-flex items-center gap-2.5 text-left transition hover:opacity-85"
     >
-      <BewareAiMark className="h-9 w-9 shrink-0" />
+      <BewareAiMark className="h-8 w-8 shrink-0" />
       <div className="leading-none">
-        <div className="flex items-center gap-1.5">
-          <span className="text-sm font-extrabold tracking-[0.14em] text-white">
-            BEWARE
+        <div className="flex items-baseline gap-1">
+          <span
+            className={`font-display text-2xl font-semibold tracking-tight ${
+              darkText ? 'text-[#0F1D2E]' : 'text-white'
+            }`}
+          >
+            beware<span className="text-[#2E7BFF]">.</span>
           </span>
-          <span className="rounded bg-[#2E7BFF]/20 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.18em] text-[#5496FF]">
+          <span className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.18em] text-[#5496FF]">
             AI
           </span>
         </div>
         {subtitle && (
-          <p className="mt-1 text-[10px] font-medium uppercase tracking-[0.18em] text-[#9DB0CE]">
+          <p
+            className={`mt-0.5 text-[9px] font-medium uppercase tracking-[0.2em] ${
+              darkText ? 'text-[#0F1D2E]/65' : 'text-[#9DB0CE]'
+            }`}
+          >
             Stop. Check. Stay Safe.
           </p>
         )}
@@ -66,7 +64,7 @@ export function PrimaryButton({ children, className = '', ...props }) {
     <button
       type="button"
       {...props}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg bg-[#2E7BFF] px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-white shadow-lg shadow-[#2E7BFF]/25 transition hover:bg-[#5496FF] disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-full bg-[#2E7BFF] px-6 py-3 text-xs font-semibold tracking-wide text-white shadow-lg shadow-[#2E7BFF]/25 transition hover:bg-[#5496FF] disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
     >
       {children}
     </button>
@@ -78,7 +76,7 @@ export function SecondaryButton({ children, className = '', ...props }) {
     <button
       type="button"
       {...props}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#111C33] px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#F4F7FC] transition hover:border-[#5496FF]/60 hover:bg-[#162340] disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-transparent px-6 py-3 text-xs font-medium tracking-wide text-[#F4F7FC] transition hover:border-[#5496FF] hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
     >
       {children}
     </button>
@@ -93,11 +91,11 @@ export function RiskBadge({ level, label }) {
     AMBER: 'border-[#FF7A2F]/50 bg-[#FF7A2F]/15 text-[#FF9D66]',
     LOW: 'border-[#22C55E]/45 bg-[#22C55E]/15 text-[#4ADE80]',
     GREEN: 'border-[#22C55E]/45 bg-[#22C55E]/15 text-[#4ADE80]',
-    GREY: 'border-slate-500/40 bg-[#111C33] text-[#9DB0CE]',
+    GREY: 'border-slate-500/40 bg-[#13243A] text-[#9DB0CE]',
   };
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
         styles[level] || styles.MEDIUM
       }`}
     >
@@ -115,7 +113,7 @@ export function ToolCard({ code, title, description, actionLabel, icon: Icon, on
             {code}
           </span>
           {Icon && (
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#2E7BFF]/30 bg-[#0B1325] text-[#5496FF]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#2E7BFF]/30 bg-[#0F1D2E] text-[#5496FF]">
               <Icon className="h-4 w-4" />
             </div>
           )}
@@ -131,7 +129,7 @@ export function ToolCard({ code, title, description, actionLabel, icon: Icon, on
       <button
         type="button"
         onClick={onClick}
-        className="mt-6 w-full rounded-lg border border-[#2E7BFF]/35 bg-[#0B1325] px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#5496FF] transition hover:border-[#2E7BFF] hover:bg-[#2E7BFF] hover:text-white"
+        className="mt-6 w-full rounded-full border border-[#2E7BFF]/35 bg-[#0F1D2E] px-4 py-2.5 text-[11px] font-semibold tracking-wide text-[#5496FF] transition hover:border-[#2E7BFF] hover:bg-[#2E7BFF] hover:text-white"
       >
         {actionLabel}
       </button>
@@ -141,7 +139,7 @@ export function ToolCard({ code, title, description, actionLabel, icon: Icon, on
 
 export function AlertCard({ title, meta, children, level = 'MEDIUM' }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-[#111C33] p-4">
+    <div className="rounded-xl border border-white/10 bg-[#13243A] p-4">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <RiskBadge level={level} label={title} />
         {meta && <span className="text-[10px] text-[#9DB0CE]">{meta}</span>}
@@ -153,9 +151,9 @@ export function AlertCard({ title, meta, children, level = 'MEDIUM' }) {
 
 export function FamilyMemberCard({ name, relationship, role, isOnline }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#111C33] px-3.5 py-2.5">
+    <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#13243A] px-3.5 py-2.5">
       <div className="flex items-center gap-2.5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#2E7BFF]/40 bg-[#0B1325] text-[11px] font-bold text-[#5496FF]">
+        <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#2E7BFF]/40 bg-[#0F1D2E] text-[11px] font-bold text-[#5496FF]">
           {name.slice(0, 2).toUpperCase()}
         </div>
         <div>
