@@ -82,7 +82,21 @@ export default function UpiBankCheckerView({ initialTab = 'upi' }) {
         identifier: local.normalized,
         formatValid: true,
         pspProvider: local.pspProvider,
+        bankName: local.bankName,
+        upiApp: local.upiApp,
+        handleType: local.handleType,
+        handleRecognized: local.handleRecognized,
         handle: `@${local.handle}`,
+        linkedAccountDetails: {
+          sponsorPspBank: local.bankName,
+          upiApp: local.upiApp,
+          accountHolderName: 'Unavailable (Protected by NPCI Privacy)',
+          linkedBankAccountNumber: 'Unavailable (Private Bank Data Never Exposed)',
+          ifscAndBranch: 'Unavailable via public VPA lookup',
+          note: 'A UPI handle identifies the Sponsor PSP Bank routing the VPA—not necessarily the holder’s underlying bank account. Under NPCI/RBI rules, no public website can retrieve private account numbers, IFSCs, or holder names from a UPI ID.',
+          howToVerifyInApp:
+            'Open your official UPI app (BHIM, Google Pay, PhonePe, or Paytm), paste the UPI ID to view the NPCI-verified Legal Banking Name on screen—and do NOT enter your UPI PIN or press Pay.',
+        },
         suspiciousKeywords: local.suspiciousKeywords,
         validationNotes: local.notes,
         verificationOutcome:
@@ -359,20 +373,73 @@ export default function UpiBankCheckerView({ initialTab = 'upi' }) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="rounded-xl border border-white/10 bg-[#060B18] p-4">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[#9DB0CE]">Validated UPI ID</p>
                     <p className="font-mono-tech mt-1 break-all text-sm font-bold text-white">{upiResult.identifier}</p>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-[#060B18] p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#9DB0CE]">PSP / Bank Handle</p>
-                    <p className="mt-1 text-sm font-semibold text-[#5496FF]">{upiResult.pspProvider}</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#9DB0CE]">Sponsor PSP Bank</p>
+                    <p className="mt-1 text-sm font-bold text-[#5496FF]">
+                      {upiResult.bankName || upiResult.pspProvider}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-[#060B18] p-4">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#9DB0CE]">UPI App / Handle Type</p>
+                    <p className="mt-1 text-xs font-semibold text-white">
+                      {upiResult.upiApp || 'Standard PSP'}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#9DB0CE]">
+                      {upiResult.handleType || upiResult.handle}
+                    </p>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-[#060B18] p-4">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[#9DB0CE]">Registry Last Updated</p>
                     <p className="mt-1 text-xs text-white">{new Date(upiResult.lastUpdated).toLocaleString()}</p>
                   </div>
                 </div>
+
+                {/* Linked Bank Account Details & NPCI Boundary Card */}
+                {upiResult.linkedAccountDetails && (
+                  <div className="rounded-2xl border border-[#2E7BFF]/30 bg-[#060B18] p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                      <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white">
+                        <Landmark className="h-4 w-4 text-[#5496FF]" />
+                        <span>UPI-Linked Bank &amp; Account Details</span>
+                      </div>
+                      <span className="rounded bg-[#2E7BFF]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#5496FF]">
+                        NPCI Privacy Protected
+                      </span>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                      <div className="rounded-xl border border-white/10 bg-[#0B1325] p-3.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#9DB0CE]">
+                          Sponsor Bank (via {upiResult.handle})
+                        </p>
+                        <p className="mt-1 font-bold text-[#5496FF]">
+                          {upiResult.linkedAccountDetails.sponsorPspBank}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-white/10 bg-[#0B1325] p-3.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#9DB0CE]">
+                          Account Holder / Account No. / IFSC
+                        </p>
+                        <p className="mt-1 font-semibold text-[#FF9D66]">
+                          {upiResult.linkedAccountDetails.accountHolderName}
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="mt-3 text-xs leading-relaxed text-[#9DB0CE]">
+                      {upiResult.linkedAccountDetails.note}
+                    </p>
+                    <div className="mt-3 rounded-xl border border-[#22C55E]/30 bg-[#22C55E]/10 p-3 text-xs text-[#F4F7FC]">
+                      <strong className="text-[#4ADE80]">How to verify the exact linked account name safely: </strong>
+                      {upiResult.linkedAccountDetails.howToVerifyInApp}
+                    </div>
+                  </div>
+                )}
 
                 {upiResult.validationNotes?.length > 0 && (
                   <div className="rounded-xl border border-[#FF7A2F]/35 bg-[#FF7A2F]/10 p-4">

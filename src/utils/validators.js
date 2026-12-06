@@ -14,31 +14,89 @@ export function sanitizeText(value, maxLength = 500) {
 }
 
 const KNOWN_UPI_HANDLES = {
-  okaxis: 'Axis Bank (Google Pay)',
-  okhdfcbank: 'HDFC Bank (Google Pay)',
-  okicici: 'ICICI Bank (Google Pay)',
-  oksbi: 'State Bank of India (Google Pay)',
-  ybl: 'Yes Bank (PhonePe)',
-  ibl: 'IndusInd Bank (PhonePe)',
-  axl: 'Axis Bank (PhonePe)',
-  paytm: 'Paytm Payments Bank / Partner',
-  ptyes: 'Yes Bank (Paytm)',
-  ptaxis: 'Axis Bank (Paytm)',
-  pthdfc: 'HDFC Bank (Paytm)',
-  ptsbi: 'SBI (Paytm)',
-  apl: 'Axis Bank (Amazon Pay)',
-  rapl: 'RBL Bank (Amazon Pay)',
-  upi: 'NPCI BHIM UPI',
-  sbi: 'State Bank of India',
-  hdfcbank: 'HDFC Bank',
-  icici: 'ICICI Bank',
-  axisbank: 'Axis Bank',
-  kotak: 'Kotak Mahindra Bank',
-  barodampay: 'Bank of Baroda',
-  cnrb: 'Canara Bank',
-  pingpay: 'Axis Bank',
-  freecharge: 'Axis Bank (Freecharge)',
-  ikwik: 'MobiKwik',
+  // Google Pay
+  okaxis: { bank: 'Axis Bank', app: 'Google Pay', type: 'Consumer PSP Handle' },
+  okhdfcbank: { bank: 'HDFC Bank', app: 'Google Pay', type: 'Consumer PSP Handle' },
+  okicici: { bank: 'ICICI Bank', app: 'Google Pay', type: 'Consumer PSP Handle' },
+  oksbi: { bank: 'State Bank of India (SBI)', app: 'Google Pay', type: 'Consumer PSP Handle' },
+  okbizaxis: { bank: 'Axis Bank', app: 'Google Pay for Business', type: 'Merchant Handle' },
+  okbizhdfcbank: { bank: 'HDFC Bank', app: 'Google Pay for Business', type: 'Merchant Handle' },
+  okbizicici: { bank: 'ICICI Bank', app: 'Google Pay for Business', type: 'Merchant Handle' },
+  okbizsbi: { bank: 'State Bank of India (SBI)', app: 'Google Pay for Business', type: 'Merchant Handle' },
+
+  // PhonePe
+  ybl: { bank: 'Yes Bank', app: 'PhonePe', type: 'Consumer PSP Handle' },
+  ibl: { bank: 'IndusInd Bank', app: 'PhonePe', type: 'Consumer PSP Handle' },
+  axl: { bank: 'Axis Bank', app: 'PhonePe', type: 'Consumer PSP Handle' },
+
+  // Paytm
+  paytm: { bank: 'Paytm / Partner PSP Banks', app: 'Paytm', type: 'Consumer / Merchant Handle' },
+  ptyes: { bank: 'Yes Bank', app: 'Paytm', type: 'Consumer PSP Handle' },
+  ptaxis: { bank: 'Axis Bank', app: 'Paytm', type: 'Consumer PSP Handle' },
+  pthdfc: { bank: 'HDFC Bank', app: 'Paytm', type: 'Consumer PSP Handle' },
+  ptsbi: { bank: 'State Bank of India (SBI)', app: 'Paytm', type: 'Consumer PSP Handle' },
+
+  // CRED / Amazon / WhatsApp / Fintechs
+  axisb: { bank: 'Axis Bank', app: 'CRED / Partner PSP', type: 'Consumer PSP Handle' },
+  yescred: { bank: 'Yes Bank', app: 'CRED', type: 'Consumer PSP Handle' },
+  naviaxis: { bank: 'Axis Bank', app: 'Navi UPI', type: 'Consumer PSP Handle' },
+  apl: { bank: 'Axis Bank', app: 'Amazon Pay', type: 'Consumer PSP Handle' },
+  rapl: { bank: 'RBL Bank', app: 'Amazon Pay', type: 'Consumer PSP Handle' },
+  waaxis: { bank: 'Axis Bank', app: 'WhatsApp Pay', type: 'Consumer PSP Handle' },
+  wahdfcbank: { bank: 'HDFC Bank', app: 'WhatsApp Pay', type: 'Consumer PSP Handle' },
+  waicici: { bank: 'ICICI Bank', app: 'WhatsApp Pay', type: 'Consumer PSP Handle' },
+  wasbi: { bank: 'State Bank of India (SBI)', app: 'WhatsApp Pay', type: 'Consumer PSP Handle' },
+  superyes: { bank: 'Yes Bank', app: 'super.money', type: 'Consumer PSP Handle' },
+  jupiteraxis: { bank: 'Axis Bank', app: 'Jupiter', type: 'Consumer PSP Handle' },
+  fam: { bank: 'IDFC First Bank', app: 'FamPay / FamApp', type: 'Consumer PSP Handle' },
+  fampay: { bank: 'IDFC First Bank', app: 'FamPay', type: 'Consumer PSP Handle' },
+  sliceaxis: { bank: 'Axis Bank', app: 'Slice', type: 'Consumer PSP Handle' },
+  slice: { bank: 'North East Small Finance / Partner Bank', app: 'Slice', type: 'Consumer PSP Handle' },
+  fifederal: { bank: 'Federal Bank', app: 'Fi Money', type: 'Consumer PSP Handle' },
+  yeskiwi: { bank: 'Yes Bank', app: 'Kiwi', type: 'Consumer PSP Handle' },
+  timecosmos: { bank: 'IndusInd / Partner Bank', app: 'Samsung Pay / Partner', type: 'Consumer PSP Handle' },
+  tapicici: { bank: 'ICICI Bank', app: 'Tata Neu / Partner', type: 'Consumer PSP Handle' },
+  pingpay: { bank: 'Axis Bank', app: 'PingPay / Partner', type: 'Consumer PSP Handle' },
+  freecharge: { bank: 'Axis Bank', app: 'Freecharge', type: 'Consumer PSP Handle' },
+  ikwik: { bank: 'HDFC / Partner Bank', app: 'MobiKwik', type: 'Consumer PSP Handle' },
+  mbk: { bank: 'HDFC / Partner Bank', app: 'MobiKwik', type: 'Consumer PSP Handle' },
+
+  // Direct Bank & BHIM Handles
+  upi: { bank: 'NPCI BHIM Multi-Bank', app: 'BHIM UPI', type: 'Official NPCI Handle' },
+  sbi: { bank: 'State Bank of India (SBI)', app: 'SBI YONO / BHIM SBI Pay', type: 'Direct Bank Handle' },
+  hdfcbank: { bank: 'HDFC Bank', app: 'HDFC MobileBanking / PayZapp', type: 'Direct Bank Handle' },
+  pz: { bank: 'HDFC Bank', app: 'HDFC PayZapp', type: 'Consumer PSP Handle' },
+  icici: { bank: 'ICICI Bank', app: 'iMobile Pay / Pockets', type: 'Direct Bank Handle' },
+  pockets: { bank: 'ICICI Bank', app: 'ICICI Pockets', type: 'Direct Bank Handle' },
+  axisbank: { bank: 'Axis Bank', app: 'Axis Mobile / BHIM Axis Pay', type: 'Direct Bank Handle' },
+  kotak: { bank: 'Kotak Mahindra Bank', app: 'Kotak 811 / Mobile Banking', type: 'Direct Bank Handle' },
+  idfcbank: { bank: 'IDFC First Bank', app: 'IDFC First Mobile', type: 'Direct Bank Handle' },
+  indus: { bank: 'IndusInd Bank', app: 'IndusMobile', type: 'Direct Bank Handle' },
+  yesbank: { bank: 'Yes Bank', app: 'IRIS / Yes Pay', type: 'Direct Bank Handle' },
+  federal: { bank: 'Federal Bank', app: 'FedMobile', type: 'Direct Bank Handle' },
+  fdrl: { bank: 'Federal Bank', app: 'Federal Bank Partner PSP', type: 'Direct Bank Handle' },
+  rbl: { bank: 'RBL Bank', app: 'RBL MoBank', type: 'Direct Bank Handle' },
+  barodampay: { bank: 'Bank of Baroda', app: 'bob World UPI', type: 'Direct Bank Handle' },
+  cnrb: { bank: 'Canara Bank', app: 'Canara ai1', type: 'Direct Bank Handle' },
+  pnb: { bank: 'Punjab National Bank (PNB)', app: 'PNB One', type: 'Direct Bank Handle' },
+  boi: { bank: 'Bank of India', app: 'BOI Mobile', type: 'Direct Bank Handle' },
+  unionbank: { bank: 'Union Bank of India', app: 'Vyom / Union Bank', type: 'Direct Bank Handle' },
+  uboi: { bank: 'Union Bank of India', app: 'Union Bank UPI', type: 'Direct Bank Handle' },
+  indianbank: { bank: 'Indian Bank', app: 'IndOASIS', type: 'Direct Bank Handle' },
+  iob: { bank: 'Indian Overseas Bank', app: 'IOB Mobile', type: 'Direct Bank Handle' },
+  uco: { bank: 'UCO Bank', app: 'UCO mBanking', type: 'Direct Bank Handle' },
+  mahb: { bank: 'Bank of Maharashtra', app: 'MahaMobile', type: 'Direct Bank Handle' },
+  cbin: { bank: 'Central Bank of India', app: 'Cent Mobile', type: 'Direct Bank Handle' },
+  kbl: { bank: 'Karnataka Bank', app: 'KBL Mobile', type: 'Direct Bank Handle' },
+  sib: { bank: 'South Indian Bank', app: 'SIB Mirror+', type: 'Direct Bank Handle' },
+  kvb: { bank: 'Karur Vysya Bank', app: 'KVB DLite', type: 'Direct Bank Handle' },
+  hsbc: { bank: 'HSBC India', app: 'HSBC India Mobile', type: 'Direct Bank Handle' },
+  sc: { bank: 'Standard Chartered Bank', app: 'SC Mobile India', type: 'Direct Bank Handle' },
+  airtel: { bank: 'Airtel Payments Bank', app: 'Airtel Thanks', type: 'Payments Bank Handle' },
+  airtelpaymentsbank: { bank: 'Airtel Payments Bank', app: 'Airtel Thanks', type: 'Payments Bank Handle' },
+  jio: { bank: 'Jio Payments Bank', app: 'MyJio', type: 'Payments Bank Handle' },
+  postbank: { bank: 'India Post Payments Bank (IPPB)', app: 'IPPB Mobile', type: 'Payments Bank Handle' },
+  ippb: { bank: 'India Post Payments Bank (IPPB)', app: 'IPPB Mobile', type: 'Payments Bank Handle' },
 };
 
 const SUSPICIOUS_UPI_KEYWORDS = [
@@ -77,12 +135,13 @@ export function validateUpiId(raw) {
   }
 
   const [localPart, handle] = cleaned.split('@');
-  const pspProvider = KNOWN_UPI_HANDLES[handle] || null;
+  const handleMeta = KNOWN_UPI_HANDLES[handle] || null;
+  const pspProvider = handleMeta ? `${handleMeta.bank} (${handleMeta.app})` : null;
   const matchedKeywords = SUSPICIOUS_UPI_KEYWORDS.filter((kw) => localPart.includes(kw));
 
   const notes = [];
-  if (!pspProvider) {
-    notes.push(`Handle "@${handle}" is not in our common Indian PSP handle list—confirm the payee bank name inside your UPI app before paying.`);
+  if (!handleMeta) {
+    notes.push(`Handle "@${handle}" is not in our common Indian PSP handle list—confirm the payee legal banking name inside your UPI app before paying.`);
   }
   if (matchedKeywords.length > 0) {
     notes.push(`Local identifier contains high-risk impersonation terms (${matchedKeywords.join(', ')}). Official banks and support desks do not collect verification or refund fees via UPI IDs.`);
@@ -96,6 +155,10 @@ export function validateUpiId(raw) {
     normalized: cleaned,
     localPart,
     handle,
+    bankName: handleMeta?.bank || `Unlisted Sponsor Bank (@${handle})`,
+    upiApp: handleMeta?.app || 'Unknown / Custom UPI App',
+    handleType: handleMeta?.type || 'Unrecognized Handle',
+    handleRecognized: Boolean(handleMeta),
     pspProvider: pspProvider || `Custom / Unrecognized Handle (@${handle})`,
     suspiciousKeywords: matchedKeywords,
     notes,

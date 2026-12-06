@@ -106,7 +106,21 @@ export default async function handler(req, res) {
       identifier: validation.normalized,
       formatValid: true,
       pspProvider: validation.pspProvider,
+      bankName: validation.bankName,
+      upiApp: validation.upiApp,
+      handleType: validation.handleType,
+      handleRecognized: validation.handleRecognized,
       handle: `@${validation.handle}`,
+      linkedAccountDetails: {
+        sponsorPspBank: validation.bankName,
+        upiApp: validation.upiApp,
+        accountHolderName: 'Unavailable (Protected by NPCI Privacy)',
+        linkedBankAccountNumber: 'Unavailable (Private Bank Data Never Exposed)',
+        ifscAndBranch: 'Unavailable via public VPA lookup',
+        note: 'A UPI handle identifies the Sponsor PSP Bank routing the VPA—not necessarily the holder’s underlying savings/current bank account. Under NPCI/RBI rules, no public website can retrieve a user’s private bank account number, IFSC, or account-holder name from a UPI ID alone.',
+        howToVerifyInApp:
+          'Open your official UPI app (BHIM, Google Pay, PhonePe, or Paytm), paste the UPI ID to view the NPCI-verified Legal Banking Name on screen—and do NOT enter your UPI PIN or press Pay.',
+      },
       suspiciousKeywords: validation.suspiciousKeywords,
       validationNotes: validation.notes,
       verificationOutcome,
@@ -120,9 +134,11 @@ export default async function handler(req, res) {
       })),
       sourceAttribution: [
         {
-          source: 'BEWARE AI Local Format & Handle Analyzer',
-          status: 'Completed',
-          detail: `Validated VPA syntax and inspected handle @${validation.handle}.`,
+          source: 'BEWARE AI Local Format & PSP Bank Directory',
+          status: validation.handleRecognized
+            ? `Resolved Sponsor Bank: ${validation.bankName}`
+            : 'Syntax valid (unlisted PSP handle)',
+          detail: `Validated VPA syntax and mapped @${validation.handle} (${validation.upiApp}).`,
         },
         {
           source: 'BEWARE AI Moderated Suspect Reports',
@@ -132,9 +148,9 @@ export default async function handler(req, res) {
             : 'No local user/admin reports found for this VPA.',
         },
         {
-          source: 'NPCI / I4C National Cybercrime Registry',
-          status: 'Unavailable (No Public API)',
-          detail: 'Unable to verify against external NPCI or I4C suspect registries because no public unauthenticated API exists.',
+          source: 'NPCI / Bank Account-Holder Lookup',
+          status: 'Unavailable (Restricted / No Public API)',
+          detail: 'Underlying bank account numbers, IFSCs, and holder names are restricted to authorized NPCI member banks/apps.',
         },
       ],
       safetyWarning:

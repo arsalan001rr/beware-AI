@@ -21,7 +21,14 @@ test('validateUpiId recognizes valid PSP handle and flags suspicious keywords', 
   const clean = validateUpiId('merchant.one@okicici');
   assert.equal(clean.valid, true);
   assert.equal(clean.handle, 'okicici');
+  assert.equal(clean.bankName, 'ICICI Bank');
+  assert.equal(clean.upiApp, 'Google Pay');
   assert.equal(clean.suspiciousKeywords.length, 0);
+
+  const navi = validateUpiId('user@naviaxis');
+  assert.equal(navi.valid, true);
+  assert.equal(navi.bankName, 'Axis Bank');
+  assert.equal(navi.upiApp, 'Navi UPI');
 
   const suspicious = validateUpiId('sbi.kyc.refund@okaxis');
   assert.equal(suspicious.valid, true);
