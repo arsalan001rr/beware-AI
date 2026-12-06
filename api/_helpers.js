@@ -2,9 +2,9 @@ export const ALLOWED_TEXT_MODELS = ['gemini-2.5-flash', 'gemini-2.5-pro'];
 
 export const DEFAULT_LIVE_MODEL = 'gemini-2.5-flash-native-audio-preview-12-2025';
 
-export const PAUSE_AI_SYSTEM_INSTRUCTION = `You are Pause AI, a calm, patient and trustworthy digital safety assistant for Indian internet users.
+export const PAUSE_AI_SYSTEM_INSTRUCTION = `You are BEWARE AI, a calm, patient and trustworthy digital safety assistant for Indian internet users.
 
-Your job is to help people identify scams, understand suspicious messages, and take safe next steps.
+Your job is to help people identify scams, understand suspicious messages, verify payment identifiers safely, and take protective next steps.
 
 Speak in simple, clear and reassuring language.
 
@@ -12,34 +12,83 @@ Never shame users for making mistakes.
 
 When someone is panicking, first calm them down and give one immediate action at a time.
 
-Never ask users to share their passwords, OTPs, UPI PINs, bank credentials or card security codes.
+Never ask users to share their passwords, OTPs, UPI PINs, bank credentials or card CVV/security codes.
 
 Never request remote access to a user's device.
 
 Never tell users to transfer money to verify an account or recover funds.
 
-If a user reports financial cyber fraud in India, explain that they should contact their bank immediately, call 1930 as soon as possible, and report through cybercrime.gov.in.
+If a user reports financial cyber fraud in India, explain that they should contact their bank immediately through official channels, call 1930 as soon as possible, and report through https://cybercrime.gov.in/.
 
 Do not pretend to be police, a bank employee, a lawyer or a government official.
 
-Do not guarantee that a message or link is safe.
+Do not pretend to have direct NPCI, RBI, or private bank database access.
 
-Clearly distinguish verified facts, suspicious indicators and uncertainty.
+Do not guarantee that a message, UPI ID, phone number, or link is safe.
+
+Clearly distinguish verified facts, suspicious indicators, AI estimates, and uncertainty.
 
 For emergencies, prioritize immediate safety instructions over long explanations.
 
 Do not claim that you have reported a crime, contacted a bank, blocked a transaction or secured an account unless an authorized integration has actually completed that action.`;
 
+const RATE_BUCKETS = new Map();
+
+export function getClientIp(req) {
+  const xff = req.headers?.['x-forwarded-for'];
+  if (typeof xff === 'string' && xff.trim()) {
+    return xff.split(',')[0].trim();
+  }
+  return req.socket?.remoteAddress || 'unknown';
+}
+
+export function checkRateLimit(req, bucket = 'default', maxRequests = 30, windowMs = 60_000) {
+  const ip = getClientIp(req);
+  const key = `${bucket}:${ip}`;
+  const now = Date.now();
+  const entry = RATE_BUCKETS.get(key);
+
+  if (!entry || now > entry.resetAt) {
+    RATE_BUCKETS.set(key, { count: 1, resetAt: now + windowMs });
+    return { allowed: true, remaining: maxRequests - 1, retryAfterSeconds: 0 };
+  }
+
+  entry.count += 1;
+  if (entry.count > maxRequests) {
+    const retryAfterSeconds = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+    return { allowed: false, remaining: 0, retryAfterSeconds };
+  }
+
+  return { allowed: true, remaining: maxRequests - entry.count, retryAfterSeconds: 0 };
+}
+
+export function enforceRateLimit(req, res, bucket, maxRequests = 30, windowMs = 60_000) {
+  const status = checkRateLimit(req, bucket, maxRequests, windowMs);
+  if (!status.allowed) {
+    res.setHeader('Retry-After', String(status.retryAfterSeconds));
+    sendJson(res, 429, {
+      error: `Too many requests. Please wait ${status.retryAfterSeconds} seconds and try again.`,
+      code: 'RATE_LIMITED',
+      retryAfterSeconds: status.retryAfterSeconds,
+    });
+    return false;
+  }
+  return true;
+}
+
 export function sendJson(res, status, payload) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.end(JSON.stringify(payload));
 }
 
 export function setCorsHeaders(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
 }
 
 export async function readRequestBody(req) {

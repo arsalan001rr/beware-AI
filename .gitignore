@@ -13,6 +13,7 @@ dist-ssr
 *.local
 .env
 .familyshield-store.json
+.beware-ai-store.json
 
 # Editor directories and files
 .vscode/*

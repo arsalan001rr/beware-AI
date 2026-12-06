@@ -90,9 +90,9 @@ const TOUR_STEPS = [
     previewContent: (
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <div className="rounded-xl border border-[#2A2A2A] bg-[#0A0A0A] p-3">
-          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#AA88FF]">
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#5496FF]">
             <Mic className="h-3.5 w-3.5" />
-            <span>PAUSE AI VOICE</span>
+            <span>BEWARE AI VOICE</span>
           </div>
           <p className="text-[11px] text-[#8A8A8A]">
             Real-time Gemini Live voice guidance &amp; calm text fallback.
@@ -138,24 +138,24 @@ export default function OnboardingWalkthrough({ onComplete }) {
             </button>
           </div>
 
-          <div className="mb-4 inline-flex items-center gap-2 rounded border border-[#AA88FF]/40 bg-[#AA88FF]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#AA88FF]">
+          <div className="mb-4 inline-flex items-center gap-2 rounded border border-[#2E7BFF]/40 bg-[#2E7BFF]/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.2em] text-[#5496FF]">
             <ShieldCheck className="h-3.5 w-3.5" />
-            <span>PAUSE &amp; CHECK</span>
+            <span>BEWARE AI</span>
           </div>
 
           <h1
             id="axon-welcome-heading"
-            className="text-2xl font-bold tracking-tight text-white sm:text-4xl"
+            className="font-display text-3xl font-semibold tracking-tight text-white sm:text-5xl"
           >
-            WELCOME TO PAUSE &amp; CHECK
+            WELCOME TO BEWARE AI
           </h1>
 
-          <p className="mt-3 text-base font-semibold text-[#AA88FF] sm:text-lg">
-            Your digital safety. Your family&apos;s safety.
+          <p className="mt-3 text-base font-semibold text-[#5496FF] sm:text-lg">
+            Stop. Check. Stay Safe. — Your AI-powered digital safety companion.
           </p>
 
-          <p className="mt-3 text-xs leading-relaxed text-[#8A8A8A] sm:text-sm">
-            An intelligent safety platform that helps you identify digital threats, verify suspicious contacts and protect the people who matter.
+          <p className="mt-3 text-xs leading-relaxed text-[#9DB0CE] sm:text-sm">
+            Verify UPI IDs, bank IFSC branches, family impersonation threats, suspicious messages, caller numbers, and phishing links before you trust or pay.
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">

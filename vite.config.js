@@ -8,13 +8,27 @@ import trustCheckHandler from './api/trustcheck.js';
 import ipLookupHandler from './api/ip-lookup.js';
 import cyberTraceHandler from './api/cybertrace.js';
 import familyHandler from './api/family.js';
+import verifyPaymentHandler from './api/verify-payment.js';
+import verifyPhoneHandler from './api/verify-phone.js';
+import verifyUrlHandler from './api/verify-url.js';
+import adminHandler from './api/admin.js';
 
 function localApiPlugin() {
   return {
-    name: 'pause-and-check-local-api',
+    name: 'beware-ai-local-api',
     configureServer(server) {
       const env = loadEnv('development', process.cwd(), '');
-      for (const key of ['GEMINI_API_KEY', 'GEMINI_MODEL', 'GEMINI_LIVE_MODEL']) {
+      for (const key of [
+        'GEMINI_API_KEY',
+        'GEMINI_MODEL',
+        'GEMINI_LIVE_MODEL',
+        'GOOGLE_SAFE_BROWSING_API_KEY',
+        'IPQS_API_KEY',
+        'ADMIN_USERNAME',
+        'ADMIN_PASSWORD',
+        'ADMIN_SECRET',
+        'FAMILY_TOKEN_SECRET',
+      ]) {
         if (env[key] && !process.env[key]) {
           process.env[key] = env[key];
         }
@@ -37,6 +51,10 @@ function localApiPlugin() {
       mount('/api/ip-lookup', ipLookupHandler);
       mount('/api/cybertrace', cyberTraceHandler);
       mount('/api/family', familyHandler);
+      mount('/api/verify-payment', verifyPaymentHandler);
+      mount('/api/verify-phone', verifyPhoneHandler);
+      mount('/api/verify-url', verifyUrlHandler);
+      mount('/api/admin', adminHandler);
     },
   };
 }

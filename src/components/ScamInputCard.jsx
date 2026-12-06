@@ -64,9 +64,9 @@ export default function ScamInputCard({
     <section className="cyber-surface page-enter w-full rounded-2xl p-5 sm:p-6">
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="mb-1.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-[#19D3B4]">
+          <div className="mb-1.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-[#5496FF]">
             <MessageSquareWarning className="h-3.5 w-3.5" />
-            <span>Scam Detection Interface</span>
+            <span>AI Scam Message Detector</span>
           </div>
           <h2 className="text-lg font-bold text-white sm:text-xl">
             Check a suspicious message or screenshot
@@ -79,14 +79,14 @@ export default function ScamInputCard({
         <span
           className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
             isAiActive
-              ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
-              : 'border-amber-500/35 bg-amber-500/15 text-amber-300'
+              ? 'border-[#2E7BFF]/35 bg-[#2E7BFF]/15 text-[#5496FF]'
+              : 'border-[#FF7A2F]/35 bg-[#FF7A2F]/15 text-[#FF9D66]'
           }`}
         >
           {isAiActive ? (
             <>
               <Cpu className="h-3.5 w-3.5" />
-              <span>AI Analysis Ready</span>
+              <span>AI Analysis Ready (Estimate)</span>
             </>
           ) : (
             <>

@@ -1,63 +1,64 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { AlertCircle, WifiOff, ArrowLeft } from 'lucide-react';
 import MainNavigation from './components/MainNavigation.jsx';
-import ThreeSlideHome from './components/ThreeSlideHome.jsx';
+import BewareAiHome from './components/BewareAiHome.jsx';
 import OnboardingWalkthrough from './components/OnboardingWalkthrough.jsx';
 import { analyzeScam, checkServerStatus } from './utils/analyzeScam.js';
 import { analyzeWithRules } from './utils/ruleBasedAnalyzer.js';
 
 const ParticleBackground = lazy(() => import('./components/ParticleBackground.jsx'));
+const UpiBankCheckerView = lazy(() => import('./components/UpiBankCheckerView.jsx'));
+const FamilyImpersonationShieldView = lazy(() =>
+  import('./components/FamilyImpersonationShieldView.jsx')
+);
 const ScamInputCard = lazy(() => import('./components/ScamInputCard.jsx'));
 const ResultsDashboard = lazy(() => import('./components/ResultsDashboard.jsx'));
+const PhoneCheckerView = lazy(() => import('./components/PhoneCheckerView.jsx'));
+const LinkShieldView = lazy(() => import('./components/LinkShieldView.jsx'));
 const TrustCheckView = lazy(() => import('./components/TrustCheckView.jsx'));
-const FamilyShieldView = lazy(() => import('./components/FamilyShieldView.jsx'));
 const CyberTraceView = lazy(() => import('./components/CyberTraceView.jsx'));
 const PauseAiVoiceView = lazy(() => import('./components/PauseAiVoiceView.jsx'));
-const LinkShieldView = lazy(() => import('./components/LinkShieldView.jsx'));
 const DigitalArrestView = lazy(() => import('./components/DigitalArrestView.jsx'));
 const SafetyDashboardView = lazy(() => import('./components/SafetyDashboardView.jsx'));
+const EmergencyAssistanceView = lazy(() =>
+  import('./components/EmergencyAssistanceView.jsx')
+);
+const AwarenessLibraryView = lazy(() =>
+  import('./components/AwarenessLibraryView.jsx')
+);
+const AdminDashboardView = lazy(() => import('./components/AdminDashboardView.jsx'));
+const InfoPagesView = lazy(() => import('./components/InfoPagesView.jsx'));
 const PanicModeModal = lazy(() => import('./components/PanicModeModal.jsx'));
 const FamilyAlertModal = lazy(() => import('./components/FamilyAlertModal.jsx'));
 const SettingsModal = lazy(() => import('./components/SettingsModal.jsx'));
 
-function ModuleLoadingFallback() {
-  return (
-    <div
-      aria-busy="true"
-      aria-label="Loading module"
-      className="flex min-h-[260px] w-full flex-col items-center justify-center rounded-xl border border-[#2A2A2A] bg-[#0A0A0A] p-8 text-center"
-    >
-      <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#2A2A2A] border-t-[#AA88FF]" />
-      <p className="mt-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#8A8A8A]">
-        Loading security module...
-      </p>
-    </div>
-  );
-}
-
-function ShieldAnalysisSkeleton() {
-  return (
-    <section
-      aria-busy="true"
-      aria-label="Analyzing message"
-      className="cyber-surface w-full animate-pulse rounded-2xl p-5 sm:p-6"
-    >
-      <div className="mb-4 flex items-center justify-between">
-        <div className="h-6 w-48 rounded-full bg-white/10" />
-        <div className="h-8 w-36 rounded-lg bg-white/10" />
-      </div>
-      <div className="mb-5 h-36 w-full rounded-2xl bg-white/[0.06]" />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="h-44 rounded-xl bg-white/[0.05]" />
-        <div className="h-44 rounded-xl bg-white/[0.05]" />
-      </div>
-    </section>
-  );
-}
-
 const STORAGE_KEY = 'pause-and-check-settings-v1';
 const HISTORY_STORAGE_KEY = 'pause-and-check-history-v1';
 const ONBOARDING_STORAGE_KEY = 'pause_check_onboarding_completed_v1';
+
+const VALID_VIEWS = new Set([
+  'home',
+  'upi-bank',
+  'bank-checker',
+  'family',
+  'shield',
+  'phone',
+  'links',
+  'trustcheck',
+  'cybertrace',
+  'voice',
+  'digital-arrest',
+  'safety',
+  'library',
+  'emergency',
+  'about',
+  'tools',
+  'contact',
+  'privacy',
+  'terms',
+  'disclaimer',
+  'admin',
+]);
 
 const DEFAULT_SETTINGS = {
   mode: 'auto',
@@ -98,6 +99,46 @@ function loadHistory() {
   }
 }
 
+function getInitialViewFromHash() {
+  const hash = window.location.hash.replace(/^#/, '').trim();
+  return VALID_VIEWS.has(hash) ? hash : 'home';
+}
+
+function ModuleLoadingFallback() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading module"
+      className="flex min-h-[260px] w-full flex-col items-center justify-center rounded-2xl border border-white/10 bg-[#0B1325] p-8 text-center"
+    >
+      <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/15 border-t-[#2E7BFF]" />
+      <p className="font-mono-tech mt-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#9DB0CE]">
+        Loading security module...
+      </p>
+    </div>
+  );
+}
+
+function ShieldAnalysisSkeleton() {
+  return (
+    <section
+      aria-busy="true"
+      aria-label="Analyzing message"
+      className="cyber-surface w-full animate-pulse rounded-2xl p-5 sm:p-6"
+    >
+      <div className="mb-4 flex items-center justify-between">
+        <div className="h-6 w-48 rounded-full bg-white/10" />
+        <div className="h-8 w-36 rounded-lg bg-white/10" />
+      </div>
+      <div className="mb-5 h-36 w-full rounded-2xl bg-white/[0.06]" />
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="h-44 rounded-xl bg-white/[0.05]" />
+        <div className="h-44 rounded-xl bg-white/[0.05]" />
+      </div>
+    </section>
+  );
+}
+
 export default function App() {
   const [settings, setSettings] = useState(loadSettings);
   const [serverStatus, setServerStatus] = useState({
@@ -105,9 +146,7 @@ export default function App() {
     configured: false,
   });
 
-  const [activeView, setActiveView] = useState('home'); // 'home' | 'shield' | 'trustcheck' | 'family' | 'cybertrace' | 'voice' | 'links' | 'digital-arrest' | 'safety'
-  const [activeSlide, setActiveSlide] = useState(0);
-
+  const [activeView, setActiveView] = useState(getInitialViewFromHash);
   const [message, setMessage] = useState('');
   const [activeSampleId, setActiveSampleId] = useState(null);
   const [imageData, setImageData] = useState(null);
@@ -123,13 +162,23 @@ export default function App() {
   const [isPanicModalOpen, setIsPanicModalOpen] = useState(false);
   const [isFamilyModalOpen, setIsFamilyModalOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(() => {
-    try {
-      return localStorage.getItem(ONBOARDING_STORAGE_KEY) !== 'true';
-    } catch {
-      return true;
+  const [showOnboarding, setShowOnboarding] = useState(false);
+
+  const navigateView = useCallback((nextView) => {
+    const safeView = VALID_VIEWS.has(nextView) ? nextView : 'home';
+    setActiveView(safeView);
+    const targetHash = safeView === 'home' ? '' : `#${safeView}`;
+    if (window.location.hash !== targetHash) {
+      window.history.replaceState(null, '', targetHash || window.location.pathname);
     }
-  });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => setActiveView(getInitialViewFromHash());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   const persistHistory = (nextHistory) => {
     setHistory(nextHistory);
@@ -167,17 +216,6 @@ export default function App() {
     };
   }, [settings.endpoint]);
 
-  const handleScrollToSlide = useCallback((slideIdx) => {
-    setActiveView('home');
-    setActiveSlide(slideIdx);
-    requestAnimationFrame(() => {
-      const target = document.querySelector(`[data-slide-index="${slideIdx}"]`);
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    });
-  }, []);
-
   const handleSaveSettings = (nextSettings) => {
     setSettings(nextSettings);
     try {
@@ -202,7 +240,7 @@ export default function App() {
     setMessage(sample.message);
     setActiveSampleId(sample.id);
     setApiError('');
-    setActiveView('shield');
+    navigateView('shield');
   };
 
   const handleImageSelect = (file) => {
@@ -285,13 +323,7 @@ export default function App() {
       message,
       hasImage: Boolean(imageData?.base64),
     });
-    recordAnalysis(
-      {
-        ...fallback,
-        fallbackReason: 'Switched to Offline Rule-Based Shield.',
-      },
-      message
-    );
+    recordAnalysis(fallback, message);
   };
 
   const handleReset = () => {
@@ -300,6 +332,7 @@ export default function App() {
     setImageData(null);
     setImageError('');
     setResult(null);
+    setSharedToFamily(false);
     setApiError('');
   };
 
@@ -320,7 +353,7 @@ export default function App() {
     const token =
       familySession?.token || localStorage.getItem('pause-and-check-family-token-v1');
     if (!token) {
-      setActiveView('family');
+      navigateView('family');
       return;
     }
     try {
@@ -341,85 +374,92 @@ export default function App() {
       if (res.ok) {
         setSharedToFamily(true);
       } else {
-        setActiveView('family');
+        navigateView('family');
       }
     } catch {
-      setActiveView('family');
+      navigateView('family');
     }
   };
 
   const viewTitles = {
-    shield: 'SCAM CHECKER',
-    trustcheck: 'TRUSTCHECK AI — CONTACT VERIFICATION',
-    family: 'FAMILYSHIELD — PROTECT YOUR FAMILY TOGETHER',
+    'upi-bank': 'UPI ID & PAYMENT SAFETY CHECKER',
+    'bank-checker': 'BANK ACCOUNT & IFSC VERIFICATION',
+    family: 'FAMILY IMPERSONATION SHIELD & LIVE CIRCLE',
+    shield: 'AI SCAM MESSAGE & SCREENSHOT DETECTOR',
+    phone: 'PHONE NUMBER SAFETY CHECKER',
+    links: 'WEBSITE & URL SAFETY CHECKER',
+    trustcheck: 'TRUSTCHECK AI — CALLER VERIFICATION',
     cybertrace: 'CYBERTRACE AI — DIGITAL FORENSICS',
-    voice: 'PAUSE AI — VOICE ASSISTANT',
-    links: 'LINK SHIELD — SAFE URL INSPECTOR',
-    'digital-arrest': 'DIGITAL ARREST PROTECTION',
+    voice: 'BEWARE AI — VOICE SAFETY ASSISTANT',
+    'digital-arrest': 'DIGITAL ARREST PROTECTION GUIDE',
     safety: 'MY SAFETY DASHBOARD',
+    library: 'SCAM AWARENESS LIBRARY',
+    emergency: 'EMERGENCY ASSISTANCE (1930)',
+    about: 'ABOUT BEWARE AI',
+    tools: 'ALL SECURITY TOOLS',
+    contact: 'CONTACT & FEEDBACK',
+    privacy: 'PRIVACY POLICY',
+    terms: 'TERMS & CONDITIONS',
+    disclaimer: 'DISCLAIMER & LIMITATIONS',
+    admin: 'OPERATIONS CONSOLE',
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden bg-black text-[#DDDDDD]">
-      {/* Persistent GPU Three.js Particle Engine */}
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#060B18] text-[#F4F7FC]">
       <Suspense fallback={null}>
         <ParticleBackground />
       </Suspense>
 
-      {/* Fixed Minimal Navigation */}
       <MainNavigation
         activeView={activeView}
-        activeSlide={activeSlide}
-        onNavigateSlide={handleScrollToSlide}
-        onNavigateView={setActiveView}
-        onReplayTour={() => setShowOnboarding(true)}
+        onNavigateView={navigateView}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenPanicMode={() => setIsPanicModalOpen(true)}
       />
 
       {activeView === 'home' ? (
-        <ThreeSlideHome
-          activeSlide={activeSlide}
-          setActiveSlide={setActiveSlide}
+        <BewareAiHome
           isAiActive={isAiActive}
-          familySession={familySession}
-          onOpenTool={setActiveView}
-          onScrollToSlide={handleScrollToSlide}
+          onOpenTool={navigateView}
           onOpenPanicMode={() => setIsPanicModalOpen(true)}
           onReplayTour={() => setShowOnboarding(true)}
         />
       ) : (
-        <main className="relative z-10 w-full px-4 pt-22 pb-12 sm:px-6 lg:px-10">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#2A2A2A] pb-4">
+        <main className="relative z-10 mx-auto w-full max-w-[1440px] px-4 pt-24 pb-16 sm:px-6 lg:px-10">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#AA88FF]">
-                PAUSE &amp; CHECK // ACTIVE MODULE
+              <p className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.2em] text-[#5496FF]">
+                BEWARE AI // ACTIVE MODULE
               </p>
-              <h1 className="mt-1 text-lg font-bold tracking-tight text-white sm:text-2xl">
-                {viewTitles[activeView]}
+              <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                {viewTitles[activeView] || 'BEWARE AI'}
               </h1>
             </div>
 
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setShowOnboarding(true)}
-                className="rounded-lg border border-[#2A2A2A] bg-[#111111] px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-[#8A8A8A] transition hover:border-[#AA88FF]/50 hover:text-white"
-              >
-                Replay Tour
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveView('home')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#AA88FF]/40 bg-[#AA88FF]/10 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#AA88FF] transition hover:bg-[#AA88FF] hover:text-black"
+                onClick={() => navigateView('home')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#2E7BFF]/45 bg-[#2E7BFF]/15 px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider text-[#5496FF] transition hover:bg-[#2E7BFF] hover:text-white"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Back to Slides</span>
+                <span>Back to Home</span>
               </button>
             </div>
           </div>
 
           <Suspense fallback={<ModuleLoadingFallback />}>
+            {(activeView === 'upi-bank' || activeView === 'bank-checker') && (
+              <UpiBankCheckerView
+                key={activeView}
+                initialTab={activeView === 'bank-checker' ? 'bank' : 'upi'}
+              />
+            )}
+
+            {activeView === 'family' && (
+              <FamilyImpersonationShieldView onAuthChange={setFamilySession} />
+            )}
+
             {activeView === 'shield' && (
               <div className="space-y-6">
                 <ScamInputCard
@@ -441,23 +481,23 @@ export default function App() {
                 {apiError && (
                   <div
                     role="alert"
-                    className="flex flex-col justify-between gap-3 rounded-xl border border-[#FF5252]/40 bg-[#FF5252]/10 p-4 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-3 rounded-xl border border-[#FF4D4F]/40 bg-[#FF4D4F]/10 p-4 sm:flex-row sm:items-center"
                   >
                     <div className="flex items-start gap-2.5">
-                      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#FF5252]" />
+                      <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#FF4D4F]" />
                       <div>
-                        <p className="text-sm font-bold text-[#FF5252]">
+                        <p className="text-sm font-bold text-[#FF7875]">
                           Gemini AI Check Unavailable
                         </p>
-                        <p className="mt-0.5 text-xs text-[#DDDDDD]">{apiError}</p>
+                        <p className="mt-0.5 text-xs text-[#E6ECF8]">{apiError}</p>
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={handleRunOfflineFallback}
-                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#2A2A2A] bg-[#171717] px-3.5 py-2 text-xs font-semibold text-white transition hover:border-[#AA88FF]"
+                      className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-[#111C33] px-3.5 py-2 text-xs font-semibold text-white transition hover:border-[#2E7BFF]"
                     >
-                      <WifiOff className="h-3.5 w-3.5 text-[#F5B942]" />
+                      <WifiOff className="h-3.5 w-3.5 text-[#FF9D66]" />
                       <span>Use Offline Shield</span>
                     </button>
                   </div>
@@ -476,32 +516,24 @@ export default function App() {
               </div>
             )}
 
+            {activeView === 'phone' && <PhoneCheckerView />}
+
+            {activeView === 'links' && <LinkShieldView />}
+
             {activeView === 'trustcheck' && (
               <TrustCheckView
                 mode={settings.mode}
                 model={settings.model}
-                onAskPauseAi={() => setActiveView('voice')}
+                onAskPauseAi={() => navigateView('voice')}
               />
             )}
 
-            {activeView === 'family' && (
-              <FamilyShieldView onAuthChange={setFamilySession} />
-            )}
+            {activeView === 'cybertrace' && <CyberTraceView model={settings.model} />}
 
-            {activeView === 'cybertrace' && (
-              <CyberTraceView model={settings.model} />
-            )}
-
-            {activeView === 'voice' && (
-              <PauseAiVoiceView serverStatus={serverStatus} />
-            )}
-
-            {activeView === 'links' && <LinkShieldView />}
+            {activeView === 'voice' && <PauseAiVoiceView serverStatus={serverStatus} />}
 
             {activeView === 'digital-arrest' && (
-              <DigitalArrestView
-                onOpenFamilyAlert={() => setIsFamilyModalOpen(true)}
-              />
+              <DigitalArrestView onOpenFamilyAlert={() => setIsFamilyModalOpen(true)} />
             )}
 
             {activeView === 'safety' && (
@@ -511,10 +543,26 @@ export default function App() {
                 onClearHistory={handleClearHistory}
                 onViewResult={(item) => {
                   setResult(item.analysis);
-                  setActiveView('shield');
+                  navigateView('shield');
                 }}
               />
             )}
+
+            {activeView === 'library' && (
+              <AwarenessLibraryView onOpenTool={navigateView} />
+            )}
+
+            {activeView === 'emergency' && (
+              <EmergencyAssistanceView
+                onOpenDigitalArrest={() => navigateView('digital-arrest')}
+              />
+            )}
+
+            {['about', 'tools', 'contact', 'privacy', 'terms', 'disclaimer'].includes(activeView) && (
+              <InfoPagesView page={activeView} onNavigateView={navigateView} />
+            )}
+
+            {activeView === 'admin' && <AdminDashboardView />}
           </Suspense>
         </main>
       )}
@@ -549,9 +597,7 @@ export default function App() {
         )}
       </Suspense>
 
-      {showOnboarding && (
-        <OnboardingWalkthrough onComplete={handleCompleteOnboarding} />
-      )}
+      {showOnboarding && <OnboardingWalkthrough onComplete={handleCompleteOnboarding} />}
     </div>
   );
 }

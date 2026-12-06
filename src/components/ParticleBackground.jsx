@@ -105,7 +105,7 @@ export default function ParticleBackground() {
 
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
-    renderer.setClearColor(0x000000, 1);
+    renderer.setClearColor(0x060b18, 1);
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -117,9 +117,9 @@ export default function ParticleBackground() {
     const sizes = new Float32Array(count);
     const phases = new Float32Array(count);
 
-    const white = new THREE.Color('#E2E2E2');
-    const grey = new THREE.Color('#6F6F6F');
-    const lavender = new THREE.Color('#AA88FF');
+    const white = new THREE.Color('#F4F7FC');
+    const grey = new THREE.Color('#5A6E94');
+    const lavender = new THREE.Color('#2E7BFF');
 
     for (let i = 0; i < count; i++) {
       const u = Math.random() * Math.PI * 2;
@@ -268,10 +268,10 @@ export default function ParticleBackground() {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-black"
+        className="pointer-events-none fixed inset-0 z-0 bg-[#060B18]"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 50% 50%, rgba(170, 136, 255, 0.1) 0%, rgba(0,0,0,0) 58%)',
+            'radial-gradient(circle at 50% 50%, rgba(46, 123, 255, 0.14) 0%, rgba(6, 11, 24, 0) 60%)',
         }}
       />
     );

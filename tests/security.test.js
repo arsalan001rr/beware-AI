@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  sanitizeText,
+  validateUpiId,
+  validateIfsc,
+  validateBankAccount,
+  validatePhoneNumber,
+  validateSafeUrl,
+} from '../src/utils/validators.js';
+import { analyzeLink } from '../src/utils/linkAnalyzer.js';
+import { analyzeWithRules } from '../src/utils/ruleBasedAnalyzer.js';
+import { checkRateLimit } from '../api/_helpers.js';
+
+test('sanitizeText strips control characters and clamps length', () => {
+  const cleaned = sanitizeText('  hello\u0000\u0007   world  ', 10);
+  assert.equal(cleaned, 'hello worl');
+});
+
+test('validateUpiId recognizes valid PSP handle and flags suspicious keywords', () => {
+  const clean = validateUpiId('merchant.one@okicici');
+  assert.equal(clean.valid, true);
+  assert.equal(clean.handle, 'okicici');
+  assert.equal(clean.suspiciousKeywords.length, 0);
+
+  const suspicious = validateUpiId('sbi.kyc.refund@okaxis');
+  assert.equal(suspicious.valid, true);
+  assert.ok(suspicious.suspiciousKeywords.includes('kyc'));
+  assert.ok(suspicious.suspiciousKeywords.includes('refund'));
+
+  const invalid = validateUpiId('not-a-upi-id');
+  assert.equal(invalid.valid, false);
+});
+
+test('validateBankAccount blocks PIN/OTP length digits and masks valid account numbers', () => {
+  const pinLike4 = validateBankAccount('1234');
+  assert.equal(pinLike4.valid, false);
+
+  const otpLike6 = validateBankAccount('987654');
+  assert.equal(otpLike6.valid, false);
+
+  const validAcc = validateBankAccount('3098 1234 5678');
+  assert.equal(validAcc.valid, true);
+  assert.equal(validAcc.masked, '••••••••5678');
+});
+
+test('validateIfsc enforces 11-char RBI IFSC format and resolves known bank prefix', () => {
+  const valid = validateIfsc('sbin0000691');
+  assert.equal(valid.valid, true);
+  assert.equal(valid.normalized, 'SBIN0000691');
+  assert.equal(valid.knownBankPrefix, 'State Bank of India');
+
+  const badFifthChar = validateIfsc('SBIN1000691');
+  assert.equal(badFifthChar.valid, false);
+});
+
+test('validatePhoneNumber handles India 1930 helpline, +91 numbers, and invalid strings', () => {
+  const helpline = validatePhoneNumber('1930');
+  assert.equal(helpline.valid, true);
+  assert.equal(helpline.normalized, '1930');
+  assert.ok(helpline.officialHelpline.includes('Cyber Crime'));
+
+  const mobile = validatePhoneNumber('9876543210', '+91');
+  assert.equal(mobile.valid, true);
+  assert.equal(mobile.normalized, '+919876543210');
+
+  const invalid = validatePhoneNumber('abc');
+  assert.equal(invalid.valid, false);
+});
+
+test('validateSafeUrl rejects javascript/data URIs and analyzeLink catches brand impersonation', () => {
+  const xss = validateSafeUrl('javascript:alert(1)');
+  assert.equal(xss.valid, false);
+  assert.equal(xss.dangerousScheme, true);
+
+  const phishing = analyzeLink('http://sbi-kyc-verify-india.top/login');
+  assert.equal(phishing.riskLevel, 'HIGH');
+  assert.ok(phishing.riskScore >= 65);
+});
+
+test('analyzeWithRules classifies Digital Arrest scam text as HIGH risk', () => {
+  const res = analyzeWithRules({
+    message:
+      'CBI & TRAI urgent digital arrest notice. Stay on video call, keep secret, and transfer Rs 50000 to verification UPI.',
+    hasImage: false,
+  });
+  assert.equal(res.riskLevel, 'HIGH');
+  assert.ok(res.riskScore >= 60);
+});
+
+test('checkRateLimit enforces request cap within sliding window', () => {
+  const fakeReq = { headers: { 'x-forwarded-for': '203.0.113.42' } };
+  const first = checkRateLimit(fakeReq, 'test-bucket', 2, 60_000);
+  const second = checkRateLimit(fakeReq, 'test-bucket', 2, 60_000);
+  const third = checkRateLimit(fakeReq, 'test-bucket', 2, 60_000);
+
+  assert.equal(first.allowed, true);
+  assert.equal(second.allowed, true);
+  assert.equal(third.allowed, false);
+  assert.ok(third.retryAfterSeconds >= 1);
+});

@@ -158,7 +158,7 @@ export default function ResultsDashboard({
   };
 
   const fullSummaryText = [
-    `Pause & Check Verdict: ${riskCategory} (${result.riskScore}/100)`,
+    `BEWARE AI Verdict (AI Estimate): ${riskCategory} (${result.riskScore}/100)`,
     `Scam Category: ${result.scamType}`,
     `3-Second Verdict: ${result.verdictHeadline}`,
     `Why Suspicious: ${result.whySuspicious || result.calmAdvice}`,
@@ -184,13 +184,13 @@ export default function ResultsDashboard({
         <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs font-semibold text-slate-200">
           {result.engine === 'gemini' ? (
             <>
-              <Cpu className="h-3.5 w-3.5 text-teal-400" />
-              <span>Gemini AI Intelligence ({result.model || 'gemini'})</span>
+              <Cpu className="h-3.5 w-3.5 text-[#5496FF]" />
+              <span>AI Risk Estimate ({result.model || 'gemini'}) — Not a Guarantee</span>
             </>
           ) : (
             <>
-              <WifiOff className="h-3.5 w-3.5 text-amber-400" />
-              <span>Rule-Based Shield (Offline Fallback)</span>
+              <WifiOff className="h-3.5 w-3.5 text-[#FF7A2F]" />
+              <span>Rule-Based Estimate (Offline Fallback)</span>
             </>
           )}
         </div>
@@ -217,7 +217,7 @@ export default function ResultsDashboard({
           <button
             type="button"
             onClick={onOpenFamilyAlert}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-teal-500 px-3 py-1.5 text-xs font-bold text-slate-950 transition hover:bg-teal-400"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2E7BFF] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[#5496FF]"
           >
             <Users className="h-3.5 w-3.5" />
             <span>Alert Family</span>
