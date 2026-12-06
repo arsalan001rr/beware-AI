@@ -44,6 +44,16 @@ const DEFAULT_ALERTS = [
     publishedAt: '2026-12-03T15:15:00.000Z',
     active: true,
   },
+  {
+    id: 'ALR-004',
+    title: 'Fake Customer Support Numbers Demanding Remote Screen Access',
+    severity: 'HIGH',
+    category: 'Fake Customer Support',
+    summary:
+      'Fraudsters spoof bank/courier support helplines on search engines and ask victims to install AnyDesk or TeamViewer. Dial numbers only from official banking apps.',
+    publishedAt: '2026-12-02T12:00:00.000Z',
+    active: true,
+  },
 ];
 
 const DEFAULT_AWARENESS_GUIDES = [

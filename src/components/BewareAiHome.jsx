@@ -480,7 +480,7 @@ export default function BewareAiHome({
                 UPI ID &amp; Bank Account Verification
               </h3>
               <p className="mt-4 text-sm leading-relaxed text-[#46566E]">
-                Validate UPI VPA syntax, identify the Sponsor PSP Bank &amp; App, flag suspicious `kyc`/`refund` terms, validate 11-character RBI IFSC codes via authorized branch directories, and mask sensitive account numbers with SHA-256 hashing.
+                Validate UPI VPA syntax, identify the Sponsor PSP Bank &amp; App, flag suspicious &ldquo;kyc&rdquo; and &ldquo;refund&rdquo; terms, validate 11-character RBI IFSC codes via authorized branch directories, and mask sensitive account numbers with SHA-256 hashing.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <button
