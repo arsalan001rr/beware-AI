@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   X,
   Settings,
@@ -20,6 +20,14 @@ export default function SettingsModal({
 }) {
   const [draft, setDraft] = useState(settings);
   const [checking, setChecking] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const handleCheckServer = async () => {
     setChecking(true);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   X,
   AlertOctagon,
@@ -45,6 +45,14 @@ export default function PanicModeModal({ onClose, onOpenFamilyAlert }) {
   const [scammerContact, setScammerContact] = useState('');
   const [notes, setNotes] = useState('');
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const toggleStep = (index) => {
     setCheckedSteps((prev) => ({ ...prev, [index]: !prev[index] }));

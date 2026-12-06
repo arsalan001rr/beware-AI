@@ -6,12 +6,15 @@ import {
   sendJson,
   setCorsHeaders,
   readRequestBody,
+  enforceRateLimit,
 } from './_helpers.js';
 
 const DATA_FILE = path.join(process.cwd(), '.familyshield-store.json');
+const RUNTIME_FAMILY_SECRET = crypto.randomBytes(32).toString('hex');
 const TOKEN_SECRET =
   process.env.FAMILY_TOKEN_SECRET?.trim() ||
-  crypto.createHash('sha256').update(process.cwd() + ':familyshield').digest('hex');
+  process.env.ADMIN_SECRET?.trim() ||
+  RUNTIME_FAMILY_SECRET;
 
 const sseClientsByGroup = new Map(); // groupId => Set<res>
 
@@ -255,6 +258,10 @@ export default async function handler(req, res) {
 
   if (req.method !== 'POST') {
     return sendJson(res, 405, { error: 'Method not allowed.', code: 'METHOD_NOT_ALLOWED' });
+  }
+
+  if (!enforceRateLimit(req, res, `family:${action || 'post'}`, 45, 60_000)) {
+    return;
   }
 
   let body;
@@ -641,7 +648,7 @@ export default async function handler(req, res) {
       return sendJson(res, 200, {
         engine: 'offline',
         answer:
-          'Offline Family Guidance: Stay calm and pause before sending money or sharing OTPs. If someone threatens arrest on a video call, hang up immediately—police never conduct digital arrests. For financial fraud in India, call 1930 and report at https://cybercrime.gov.in/. (Note: Pause & Check cannot contact police or banks automatically.)',
+          'Offline Family Guidance: Stay calm and pause before sending money or sharing OTPs. If someone threatens arrest on a video call, hang up immediately—police never conduct digital arrests. For financial fraud in India, call 1930 and report at https://cybercrime.gov.in/. (Note: BEWARE AI cannot contact police or banks automatically.)',
       });
     }
 
@@ -652,7 +659,7 @@ export default async function handler(req, res) {
         contents: [{ role: 'user', parts: [{ text: question }] }],
         config: {
           systemInstruction:
-            'You are FAMILY AI inside Pause & Check. Give calm, simple-English cyber-safety advice for Indian families. Include 1930 and cybercrime.gov.in for financial fraud. Never claim to contact police or banks automatically.',
+            'You are FAMILY AI inside BEWARE AI. Give calm, simple-English cyber-safety advice for Indian families. Include 1930 and cybercrime.gov.in for financial fraud. Never claim to contact police or banks automatically.',
           temperature: 0.3,
         },
       });

@@ -11,6 +11,7 @@ import {
   Database,
 } from 'lucide-react';
 import { analyzeLink, SAMPLE_LINKS } from '../utils/linkAnalyzer.js';
+import ReportIdentifierBox from './ui/ReportIdentifierBox.jsx';
 
 export default function LinkShieldView() {
   const [urlInput, setUrlInput] = useState('');
@@ -226,6 +227,12 @@ export default function LinkShieldView() {
           </div>
         </section>
       )}
+
+      <ReportIdentifierBox
+        identifierType="url"
+        identifierValue={urlInput}
+        label="website URL"
+      />
     </div>
   );
 }

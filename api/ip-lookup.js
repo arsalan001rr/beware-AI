@@ -1,5 +1,5 @@
 import net from 'node:net';
-import { sendJson, setCorsHeaders, readRequestBody } from './_helpers.js';
+import { sendJson, setCorsHeaders, readRequestBody, enforceRateLimit } from './_helpers.js';
 
 export function classifyIp(rawIp) {
   const ip = String(rawIp || '').trim();
@@ -42,6 +42,10 @@ export default async function handler(req, res) {
 
   if (req.method !== 'POST') {
     return sendJson(res, 405, { error: 'Method not allowed. Use POST.', code: 'METHOD_NOT_ALLOWED' });
+  }
+
+  if (!enforceRateLimit(req, res, 'ip-lookup', 30, 60_000)) {
+    return;
   }
 
   let body;

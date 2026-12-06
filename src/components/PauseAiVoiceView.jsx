@@ -40,7 +40,7 @@ export default function PauseAiVoiceView({ serverStatus }) {
     {
       id: 'welcome',
       role: 'assistant',
-      text: 'Hi, I am Pause AI. Take a deep breath—you can speak to me naturally or type your question below. I will help you check any suspicious message, call, or link calmly.',
+      text: 'Hi, I am BEWARE AI. Take a deep breath—you can speak to me naturally or type your question below. I will help you check any suspicious message, call, or link calmly.',
     },
   ]);
   const [textInput, setTextInput] = useState('');
@@ -319,8 +319,8 @@ export default function PauseAiVoiceView({ serverStatus }) {
     idle: 'Ready to Talk or Type',
     connecting: 'Connecting Secure Session...',
     listening: 'Listening — Speak Naturally',
-    thinking: 'Pause AI is Thinking...',
-    speaking: 'Pause AI is Speaking...',
+    thinking: 'BEWARE AI is Thinking...',
+    speaking: 'BEWARE AI is Speaking...',
   }[voiceState];
 
   return (
@@ -331,7 +331,7 @@ export default function PauseAiVoiceView({ serverStatus }) {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#19D3B4]/35 bg-[#19D3B4]/15 px-3 py-1 text-xs font-bold text-[#19D3B4]">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Pause AI • Gemini Live</span>
+              <span>BEWARE AI • Gemini Live</span>
             </span>
 
             <span
@@ -357,13 +357,13 @@ export default function PauseAiVoiceView({ serverStatus }) {
           </div>
 
           <h2 className="text-xl font-extrabold text-white sm:text-2xl">
-            Pause AI
+            BEWARE AI Voice Shield
           </h2>
-          <p className="mt-0.5 text-sm font-semibold text-[#19D3B4]">
-            Your personal digital safety companion.
+          <p className="mt-0.5 text-sm font-semibold text-[#5496FF]">
+            Your AI-powered digital safety companion.
           </p>
           <p className="mt-1 text-xs leading-relaxed text-slate-400">
-            Speak naturally when you feel panicked or unsure. Pause AI listens, calms you down, and gives clear next steps.
+            Speak naturally when you feel panicked or unsure. BEWARE AI listens, calms you down, and gives clear next steps.
           </p>
         </div>
 
@@ -592,7 +592,7 @@ export default function PauseAiVoiceView({ serverStatus }) {
           {/* Suggested Questions */}
           <div className="mt-4">
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Tap a question to ask Pause AI:
+              Tap a question to ask BEWARE AI:
             </p>
             <div className="flex flex-wrap gap-1.5">
               {SUGGESTED_QUESTIONS.map((q) => (
@@ -626,7 +626,7 @@ export default function PauseAiVoiceView({ serverStatus }) {
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
             placeholder="Type your scam or safety question here (text fallback)..."
-            aria-label="Ask Pause AI in text"
+            aria-label="Ask BEWARE AI in text"
             className="flex-1 rounded-xl border border-white/10 bg-[#060b14] px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-teal-500/60 focus:outline-none"
           />
           <button

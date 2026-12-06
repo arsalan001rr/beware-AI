@@ -660,7 +660,7 @@ export default function TrustCheckView({ mode = 'auto', model = 'gemini-2.5-flas
                 className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl bg-[#19D3B4] px-4 py-2.5 text-xs font-bold text-[#080F1C] transition hover:bg-[#2be4c5]"
               >
                 <Mic className="h-4 w-4" />
-                <span>Ask Pause AI About This Contact</span>
+                <span>Ask BEWARE AI About This Contact</span>
               </button>
             </div>
           </div>

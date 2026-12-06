@@ -5,6 +5,7 @@ import {
   setCorsHeaders,
   readRequestBody,
   mapSdkError,
+  enforceRateLimit,
 } from './_helpers.js';
 
 const TRUSTCHECK_SYSTEM_PROMPT = `You are "TrustCheck AI", an evidence-based contact verification assistant for Indian users.
@@ -166,6 +167,10 @@ export default async function handler(req, res) {
       error: 'Method not allowed. Use GET or POST.',
       code: 'METHOD_NOT_ALLOWED',
     });
+  }
+
+  if (!enforceRateLimit(req, res, 'trustcheck', 25, 60_000)) {
+    return;
   }
 
   if (!apiKey) {

@@ -230,6 +230,16 @@ function createInitialStore() {
   };
 }
 
+function mergeDefaultAlerts(existing) {
+  const list = Array.isArray(existing) ? [...existing] : [];
+  for (const def of DEFAULT_ALERTS) {
+    if (!list.some((a) => a.id === def.id)) {
+      list.push(def);
+    }
+  }
+  return list;
+}
+
 function loadStoreFromDisk() {
   for (const file of [LOCAL_FILE, TMP_FILE]) {
     try {
@@ -238,7 +248,7 @@ function loadStoreFromDisk() {
         return {
           ...createInitialStore(),
           ...parsed,
-          alerts: Array.isArray(parsed.alerts) && parsed.alerts.length > 0 ? parsed.alerts : DEFAULT_ALERTS,
+          alerts: mergeDefaultAlerts(parsed.alerts),
           awarenessGuides:
             Array.isArray(parsed.awarenessGuides) && parsed.awarenessGuides.length > 0
               ? parsed.awarenessGuides

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { X, Users, Copy, Check, MessageSquare, Send } from 'lucide-react';
 
 function buildAlertDraft(result, originalMessage, familyContact) {
@@ -10,7 +10,7 @@ function buildAlertDraft(result, originalMessage, familyContact) {
     : '(Screenshot attached)';
 
   return [
-    `${contactGreeting} I just received a suspicious message and checked it on Pause & Check.`,
+    `${contactGreeting} I just received a suspicious message and checked it on BEWARE AI.`,
     '',
     `Risk Level: ${result?.riskLevel || 'SUSPICIOUS'} (${result?.riskScore ?? '--'}/100)`,
     `Type: ${result?.scamType || 'Possible Scam'}`,
@@ -30,6 +30,14 @@ export default function FamilyAlertModal({
     buildAlertDraft(result, originalMessage, familyContact)
   );
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const cleanPhone = (familyContact?.phone || '').replace(/[^\d+]/g, '');
   const whatsappUrl = cleanPhone

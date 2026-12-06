@@ -10,6 +10,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { validatePhoneNumber } from '../utils/validators.js';
+import ReportIdentifierBox from './ui/ReportIdentifierBox.jsx';
 
 const COUNTRY_CODES = [
   { code: '+91', label: 'India (+91)' },
@@ -233,6 +234,12 @@ export default function PhoneCheckerView() {
           </div>
         </section>
       )}
+
+      <ReportIdentifierBox
+        identifierType="phone"
+        identifierValue={phoneInput}
+        label="phone number"
+      />
     </div>
   );
 }

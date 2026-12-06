@@ -99,7 +99,7 @@ export default function InfoPagesView({ page = 'about', onNavigateView }) {
       },
       {
         id: 'voice',
-        title: 'Pause AI Real-Time Voice Shield',
+        title: 'BEWARE AI Real-Time Voice Shield',
         desc: 'Speak calmly with an AI digital safety companion during a stressful call using Gemini Live audio or browser fallback.',
         Icon: Mic,
       },
@@ -294,7 +294,7 @@ export default function InfoPagesView({ page = 'about', onNavigateView }) {
         Stop. Check. Stay Safe. — Built to Interrupt Panic-Driven Fraud
       </h2>
       <p className="text-xs leading-relaxed text-[#E6ECF8] sm:text-sm">
-        Modern cyber scams in India succeed not because people are careless, but because fraudsters engineer panic—impersonating CBI officers, bank fraud desks, or panicked family members using cloned voices. BEWARE AI (evolved from Pause &amp; Check) gives families, students, professionals, and senior citizens one calm place to verify UPI IDs, bank IFSC metadata, suspicious calls, links, and messages before transferring money.
+        Modern cyber scams in India succeed not because people are careless, but because fraudsters engineer panic—impersonating CBI officers, bank fraud desks, or panicked family members using cloned voices. BEWARE AI gives families, students, professionals, and senior citizens one calm place to verify UPI IDs, bank IFSC metadata, suspicious calls, links, and messages before transferring money.
       </p>
       <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-3">
         <div className="rounded-xl border border-white/10 bg-[#060B18] p-4">

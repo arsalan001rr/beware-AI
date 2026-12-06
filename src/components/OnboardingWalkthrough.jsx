@@ -86,7 +86,7 @@ const TOUR_STEPS = [
     heading: 'YOUR AI SAFETY COMPANION.',
     description:
       'Ask questions about suspicious calls, online fraud, digital arrest threats and cyber safety.',
-    previewTitle: 'PAUSE AI & CYBERTRACE PREVIEW',
+    previewTitle: 'BEWARE AI VOICE & CYBERTRACE PREVIEW',
     previewContent: (
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <div className="rounded-xl border border-[#2A2A2A] bg-[#0A0A0A] p-3">

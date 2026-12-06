@@ -406,6 +406,12 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden bg-[#0F1D2E] text-[#F4F7FC]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-[#2E7BFF] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-white"
+      >
+        Skip to main content
+      </a>
       {activeView !== 'home' && (
         <Suspense fallback={null}>
           <ParticleBackground />
@@ -420,14 +426,16 @@ export default function App() {
       />
 
       {activeView === 'home' ? (
-        <BewareAiHome
-          isAiActive={isAiActive}
-          onOpenTool={navigateView}
-          onOpenPanicMode={() => setIsPanicModalOpen(true)}
-          onReplayTour={() => setShowOnboarding(true)}
-        />
+        <div id="main-content">
+          <BewareAiHome
+            isAiActive={isAiActive}
+            onOpenTool={navigateView}
+            onOpenPanicMode={() => setIsPanicModalOpen(true)}
+            onReplayTour={() => setShowOnboarding(true)}
+          />
+        </div>
       ) : (
-        <main className="relative z-10 mx-auto w-full max-w-[1440px] px-4 pt-24 pb-16 sm:px-6 lg:px-10">
+        <main id="main-content" className="relative z-10 mx-auto w-full max-w-[1440px] px-4 pt-24 pb-16 sm:px-6 lg:px-10">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div>
               <p className="font-mono-tech text-[10px] font-bold uppercase tracking-[0.2em] text-[#5496FF]">

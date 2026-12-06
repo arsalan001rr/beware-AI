@@ -15,11 +15,18 @@ import {
 } from '../src/utils/validators.js';
 import { getStore, saveStore, hashIdentifier } from './_platformStore.js';
 
+const EPHEMERAL_ADMIN_SECRET = crypto.randomBytes(32).toString('hex');
+
 function getAdminSecret() {
   return (
     process.env.ADMIN_SECRET?.trim() ||
     process.env.FAMILY_TOKEN_SECRET?.trim() ||
-    crypto.createHash('sha256').update(`${process.cwd()}:beware-admin`).digest('hex')
+    (process.env.ADMIN_PASSWORD
+      ? crypto
+          .createHash('sha256')
+          .update(`${process.env.ADMIN_PASSWORD}:${process.cwd()}:beware-admin`)
+          .digest('hex')
+      : EPHEMERAL_ADMIN_SECRET)
   );
 }
 

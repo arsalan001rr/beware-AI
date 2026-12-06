@@ -11,6 +11,36 @@ import {
 import { analyzeLink } from '../src/utils/linkAnalyzer.js';
 import { analyzeWithRules } from '../src/utils/ruleBasedAnalyzer.js';
 import { checkRateLimit } from '../api/_helpers.js';
+import verifyPaymentHandler from '../api/verify-payment.js';
+import verifyPhoneHandler from '../api/verify-phone.js';
+import verifyUrlHandler from '../api/verify-url.js';
+import adminHandler from '../api/admin.js';
+
+function createMockReqRes({ method = 'GET', url = '/api/test', body = undefined, headers = {} } = {}) {
+  const req = {
+    method,
+    url,
+    body,
+    headers: { 'x-forwarded-for': '198.51.100.7', ...headers },
+  };
+  let output = '';
+  const responseHeaders = {};
+  const res = {
+    statusCode: 200,
+    setHeader(k, v) {
+      responseHeaders[k.toLowerCase()] = v;
+    },
+    end(chunk = '') {
+      output += String(chunk);
+    },
+  };
+  return {
+    req,
+    res,
+    getJson: () => (output ? JSON.parse(output) : null),
+    headers: responseHeaders,
+  };
+}
 
 test('sanitizeText strips control characters and clamps length', () => {
   const cleaned = sanitizeText('  hello\u0000\u0007   world  ', 10);
@@ -105,4 +135,64 @@ test('checkRateLimit enforces request cap within sliding window', () => {
   assert.equal(second.allowed, true);
   assert.equal(third.allowed, false);
   assert.ok(third.retryAfterSeconds >= 1);
+});
+
+test('API verify-payment rejects PIN-length account input and masks valid account output', async () => {
+  const bad = createMockReqRes({
+    method: 'POST',
+    url: '/api/verify-payment',
+    body: { checkType: 'bank', accountNumber: '1234', ifsc: 'SBIN0000691' },
+  });
+  await verifyPaymentHandler(bad.req, bad.res);
+  assert.equal(bad.res.statusCode, 400);
+  assert.equal(bad.getJson().code, 'INVALID_ACCOUNT_NUMBER');
+
+  const upiOk = createMockReqRes({
+    method: 'POST',
+    url: '/api/verify-payment',
+    body: { checkType: 'upi', upiId: 'alice@okicici' },
+  });
+  await verifyPaymentHandler(upiOk.req, upiOk.res);
+  assert.equal(upiOk.res.statusCode, 200);
+  const upiData = upiOk.getJson();
+  assert.equal(upiData.bankName, 'ICICI Bank');
+  assert.equal(upiData.verificationOutcome, 'NO_LOCAL_MATCH_UNABLE_TO_VERIFY');
+  assert.equal(upiOk.headers['x-content-type-options'], 'nosniff');
+});
+
+test('API verify-phone and verify-url validate inputs and never execute unsafe schemes', async () => {
+  const phoneInvalid = createMockReqRes({
+    method: 'POST',
+    url: '/api/verify-phone',
+    body: { phoneNumber: 'not-a-number', countryCode: '+91' },
+  });
+  await verifyPhoneHandler(phoneInvalid.req, phoneInvalid.res);
+  assert.equal(phoneInvalid.res.statusCode, 400);
+
+  const urlXss = createMockReqRes({
+    method: 'POST',
+    url: '/api/verify-url',
+    body: { url: 'javascript:alert(document.cookie)' },
+  });
+  await verifyUrlHandler(urlXss.req, urlXss.res);
+  assert.equal(urlXss.res.statusCode, 400);
+  assert.equal(urlXss.getJson().dangerousScheme, true);
+});
+
+test('API admin enforces authentication on admin dashboard and allows sanitized public feed', async () => {
+  const unauth = createMockReqRes({
+    method: 'GET',
+    url: '/api/admin?action=dashboard',
+  });
+  await adminHandler(unauth.req, unauth.res);
+  assert.equal(unauth.res.statusCode, 401);
+
+  const pub = createMockReqRes({
+    method: 'GET',
+    url: '/api/admin?action=public-feed',
+  });
+  await adminHandler(pub.req, pub.res);
+  assert.equal(pub.res.statusCode, 200);
+  assert.ok(Array.isArray(pub.getJson().alerts));
+  assert.ok(Array.isArray(pub.getJson().awarenessGuides));
 });

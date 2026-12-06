@@ -5,6 +5,7 @@ import {
   setCorsHeaders,
   readRequestBody,
   mapSdkError,
+  enforceRateLimit,
 } from './_helpers.js';
 
 const CYBERTRACE_SYSTEM_PROMPT = `You are "CyberTrace AI", an evidence-based digital forensics and location intelligence assistant for authorized cybersecurity investigators.
@@ -42,6 +43,10 @@ export default async function handler(req, res) {
 
   if (req.method !== 'POST') {
     return sendJson(res, 405, { error: 'Method not allowed.', code: 'METHOD_NOT_ALLOWED' });
+  }
+
+  if (!enforceRateLimit(req, res, 'cybertrace', 25, 60_000)) {
+    return;
   }
 
   if (!apiKey) {

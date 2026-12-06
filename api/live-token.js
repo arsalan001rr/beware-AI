@@ -5,6 +5,7 @@ import {
   sendJson,
   setCorsHeaders,
   mapSdkError,
+  enforceRateLimit,
 } from './_helpers.js';
 
 export default async function handler(req, res) {
@@ -31,6 +32,10 @@ export default async function handler(req, res) {
       error: 'Method not allowed. Use GET or POST.',
       code: 'METHOD_NOT_ALLOWED',
     });
+  }
+
+  if (!enforceRateLimit(req, res, 'live-token', 15, 60_000)) {
+    return;
   }
 
   if (!apiKey) {
