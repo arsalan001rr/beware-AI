@@ -7,7 +7,9 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronUp,
+  Award,
 } from 'lucide-react';
+import ScamSimulator from './ScamSimulator.jsx';
 
 const FALLBACK_GUIDES = [
   {
@@ -119,6 +121,7 @@ const FALLBACK_GUIDES = [
 
 export default function AwarenessLibraryView({ onOpenTool }) {
   const [guides, setGuides] = useState(FALLBACK_GUIDES);
+  const [activeTab, setActiveTab] = useState('guides');
   const [query, setQuery] = useState('');
   const [filterTag, setFilterTag] = useState('ALL');
   const [expandedId, setExpandedId] = useState(FALLBACK_GUIDES[0].id);
@@ -148,6 +151,37 @@ export default function AwarenessLibraryView({ onOpenTool }) {
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab('guides')}
+          className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold transition ${
+            activeTab === 'guides'
+              ? 'bg-[#2E7BFF] text-white'
+              : 'border border-white/15 bg-[#08111E] text-[#9DB0CE] hover:text-white'
+          }`}
+        >
+          <BookOpen className="h-3.5 w-3.5" />
+          <span>Scam Awareness Guides ({guides.length})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('simulator')}
+          className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold transition ${
+            activeTab === 'simulator'
+              ? 'bg-[#2E7BFF] text-white'
+              : 'border border-white/15 bg-[#08111E] text-[#9DB0CE] hover:text-white'
+          }`}
+        >
+          <Award className="h-3.5 w-3.5" />
+          <span>Interactive Scam Simulator (10)</span>
+        </button>
+      </div>
+
+      {activeTab === 'simulator' ? (
+        <ScamSimulator />
+      ) : (
+        <>
       <section className="cyber-surface rounded-2xl p-6">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
@@ -279,6 +313,8 @@ export default function AwarenessLibraryView({ onOpenTool }) {
           );
         })}
       </div>
+        </>
+      )}
     </div>
   );
 }

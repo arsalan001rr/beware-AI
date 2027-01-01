@@ -1,5 +1,10 @@
-import { useState } from 'react';
-import { DICTIONARY, LANG_STORAGE_KEY, LanguageContext } from './i18nData.js';
+import { useState, useEffect } from 'react';
+import {
+  DICTIONARY,
+  LANG_STORAGE_KEY,
+  LanguageContext,
+  isRtlLanguage,
+} from './i18nData.js';
 
 export function LanguageProvider({ children }) {
   const [lang, setLangState] = useState(() => {
@@ -10,6 +15,15 @@ export function LanguageProvider({ children }) {
       return 'en';
     }
   });
+
+  const isRtl = isRtlLanguage(lang);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
+    }
+  }, [lang, isRtl]);
 
   const setLang = (next) => {
     const safe = DICTIONARY[next] ? next : 'en';
@@ -24,7 +38,7 @@ export function LanguageProvider({ children }) {
   const t = (key) => DICTIONARY[lang]?.[key] || DICTIONARY.en[key] || key;
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t }}>
+    <LanguageContext.Provider value={{ lang, isRtl, setLang, t }}>
       {children}
     </LanguageContext.Provider>
   );

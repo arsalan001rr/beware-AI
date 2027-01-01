@@ -8,7 +8,12 @@ import {
   Copy,
   Check,
   ArrowRight,
+  Volume2,
+  VolumeX,
+  Download,
 } from 'lucide-react';
+import { speakText, stopSpeech, isSpeechSupported } from '../utils/speech.js';
+import { useI18n } from '../utils/i18nData.js';
 
 const EMERGENCY_SCENARIOS = [
   {
@@ -67,13 +72,53 @@ const EMERGENCY_SCENARIOS = [
   },
   {
     id: 'remote-access',
-    title: 'Suspicious Remote-Access Requests',
+    title: 'Installed Suspicious App / Remote Access',
     urgency: 'CRITICAL — DISCONNECT DEVICE',
     steps: [
       'Turn OFF Wi-Fi and Mobile Data on your phone/laptop immediately so the scammer loses screen control.',
       'Uninstall AnyDesk, TeamViewer, QuickSupport, RustDesk, or any unknown `.apk` installed during the call.',
       'Do NOT open your banking or UPI app while screen-sharing is active.',
       'Contact your bank through official channels to temporarily freeze outgoing transactions and change credentials from a separate clean device.',
+    ],
+  },
+  {
+    id: 'bank-compromise',
+    title: 'Bank Account or Card Compromise',
+    urgency: 'CRITICAL — FREEZE & BLOCK',
+    steps: [
+      'Immediately block your debit/credit card and freeze netbanking via your official bank app or card-back helpline.',
+      'Call 1930 and file a complaint at https://cybercrime.gov.in/ with transaction reference numbers.',
+      'Reset internet banking, UPI MPIN, and linked email passwords from a clean, trusted device.',
+    ],
+  },
+  {
+    id: 'clicked-link',
+    title: 'Clicked a Malicious Link',
+    urgency: 'HIGH RISK — SECURE & SCAN',
+    steps: [
+      'Close the browser tab immediately without entering any passwords, card details, or OTPs.',
+      'If you entered credentials on the page, change those passwords immediately and enable 2-factor authentication.',
+      'Inspect the URL safely in BEWARE AI’s Website & URL Checker and watch bank SMS alerts for 48 hours.',
+    ],
+  },
+  {
+    id: 'digital-arrest',
+    title: 'Fake Digital Arrest Threat',
+    urgency: 'HIGH RISK — HANG UP NOW',
+    steps: [
+      'Indian Police, CBI, ED, and Courts NEVER conduct "Digital Arrests" or demand verification money on video calls.',
+      'Disconnect the Skype/WhatsApp video call immediately and stop sharing Aadhaar/bank details.',
+      'Inform a trusted family member and report the caller number at https://cybercrime.gov.in/ or 1930.',
+    ],
+  },
+  {
+    id: 'social-compromise',
+    title: 'Social Media / WhatsApp Compromise',
+    urgency: 'HIGH RISK — RECOVER & WARN',
+    steps: [
+      'Warn your family and friends immediately (via phone call or another channel) not to send money to requests from your account.',
+      'Open WhatsApp/Instagram Linked Devices and log out all unknown sessions, then enable Two-Step Verification PIN.',
+      'Report the impersonated or hacked account to the platform’s official in-app support.',
     ],
   },
 ];
@@ -84,25 +129,54 @@ export default function EmergencyAssistanceView({ onOpenDigitalArrest }) {
   const [utrRef, setUtrRef] = useState('');
   const [notes, setNotes] = useState('');
   const [copied, setCopied] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const { lang } = useI18n();
 
   const activeScenario =
     EMERGENCY_SCENARIOS.find((s) => s.id === activeId) || EMERGENCY_SCENARIOS[0];
 
-  const handleCopySummary = async () => {
-    const text = [
+  const buildSummaryText = () =>
+    [
       'BEWARE AI — CYBER FRAUD INCIDENT SUMMARY (FOR 1930 / CYBERCRIME.GOV.IN / BANK)',
       `Incident Type: ${incidentType}`,
       `UTR / Transaction Reference (Never include PIN/OTP): ${utrRef || 'Not entered'}`,
       `Summary: ${notes || 'Not entered'}`,
       `Prepared At: ${new Date().toLocaleString()}`,
     ].join('\n');
+
+  const handleCopySummary = async () => {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(buildSummaryText());
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Ignore clipboard failure
     }
+  };
+
+  const handleDownloadSummary = () => {
+    try {
+      const blob = new Blob([buildSummaryText()], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `beware-ai-incident-${Date.now()}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // Ignore download errors
+    }
+  };
+
+  const handleToggleSpeak = () => {
+    if (speaking) {
+      stopSpeech();
+      setSpeaking(false);
+      return;
+    }
+    const text = `${activeScenario.title}. ${activeScenario.steps.join(' ')}`;
+    const started = speakText(text, lang, () => setSpeaking(false));
+    if (started) setSpeaking(true);
   };
 
   return (
@@ -171,9 +245,25 @@ export default function EmergencyAssistanceView({ onOpenDigitalArrest }) {
             <h3 className="text-base font-bold text-white sm:text-lg">
               {activeScenario.title}
             </h3>
-            <span className="rounded bg-[#FF4D4F]/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#FF7875]">
-              {activeScenario.urgency}
-            </span>
+            <div className="flex items-center gap-2">
+              {isSpeechSupported() && (
+                <button
+                  type="button"
+                  onClick={handleToggleSpeak}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#111C33] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:border-[#2E7BFF]"
+                >
+                  {speaking ? (
+                    <VolumeX className="h-3.5 w-3.5 text-[#FF7875]" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5 text-[#5496FF]" />
+                  )}
+                  <span>{speaking ? 'Stop Audio' : 'Read Aloud'}</span>
+                </button>
+              )}
+              <span className="rounded bg-[#FF4D4F]/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#FF7875]">
+                {activeScenario.urgency}
+              </span>
+            </div>
           </div>
 
           <ol className="mt-4 space-y-3">
@@ -251,14 +341,24 @@ export default function EmergencyAssistanceView({ onOpenDigitalArrest }) {
           className="mt-3 w-full rounded-xl border border-white/15 bg-[#060B18] px-3.5 py-2.5 text-xs text-white placeholder-[#9DB0CE]/50 focus:border-[#2E7BFF] focus:outline-none"
         />
 
-        <button
-          type="button"
-          onClick={handleCopySummary}
-          className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#2E7BFF] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#5496FF]"
-        >
-          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-          <span>{copied ? 'Incident Notes Copied' : 'Copy Incident Summary'}</span>
-        </button>
+        <div className="mt-3 flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={handleCopySummary}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#2E7BFF] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#5496FF]"
+          >
+            {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            <span>{copied ? 'Incident Notes Copied' : 'Copy Incident Summary'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadSummary}
+            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-[#08111E] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:border-[#2E7BFF]"
+          >
+            <Download className="h-4 w-4 text-[#5496FF]" />
+            <span>Download .txt Report</span>
+          </button>
+        </div>
       </section>
     </div>
   );

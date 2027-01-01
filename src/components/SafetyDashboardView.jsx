@@ -5,7 +5,10 @@ import {
   Trash2,
   ShieldCheck,
   Lightbulb,
+  Download,
+  Award,
 } from 'lucide-react';
+import { SIMULATOR_PROGRESS_KEY, SCAM_SIMULATIONS } from '../data/scamSimulations.js';
 
 const SAFETY_TIPS = [
   'Never share OTPs, UPI PINs, or CVV numbers—no bank or police officer will ever ask for them.',
@@ -36,14 +39,50 @@ export default function SafetyDashboardView({
   }
   const categories = Object.entries(categoryCounts).sort((a, b) => b[1] - a[1]);
 
+  let simProgress = {};
+  try {
+    const raw = localStorage.getItem(SIMULATOR_PROGRESS_KEY);
+    if (raw) simProgress = JSON.parse(raw) || {};
+  } catch {
+    simProgress = {};
+  }
+  const simCompleted = Object.keys(simProgress).length;
+
+  const handleDownloadReport = () => {
+    const lines = [
+      'BEWARE AI — PERSONAL SAFETY REPORT (LOCAL DEVICE EXPORT)',
+      `Generated: ${new Date().toLocaleString()}`,
+      `Total Message Checks: ${totalAnalyses}`,
+      `High-Risk Detections: ${highRiskCount}`,
+      `Simulator Scenarios Completed: ${simCompleted} / ${SCAM_SIMULATIONS.length}`,
+      '',
+      'RECENT CHECKS:',
+      ...history.map(
+        (h) =>
+          `- [${new Date(h.createdAt).toLocaleString()}] ${h.analysis?.riskLevel} (${h.analysis?.riskScore}/100) — ${h.analysis?.scamType}: ${h.preview || '(Screenshot)'}`
+      ),
+    ];
+    try {
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `beware-ai-safety-report-${Date.now()}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // Ignore download errors
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Personal Stats Row */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="cyber-surface rounded-2xl p-4">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Analyses Performed</span>
-            <Activity className="h-4 w-4 text-teal-400" />
+            <Activity className="h-4 w-4 text-[#5496FF]" />
           </div>
           <p className="mt-2 text-3xl font-extrabold text-white">
             {totalAnalyses}
@@ -76,6 +115,19 @@ export default function SafetyDashboardView({
           </p>
           <p className="mt-1 text-xs text-slate-400">
             Medium or High risk flags
+          </p>
+        </div>
+
+        <div className="cyber-surface rounded-2xl p-4">
+          <div className="flex items-center justify-between text-xs text-slate-400">
+            <span>Simulator Progress</span>
+            <Award className="h-4 w-4 text-[#4ADE80]" />
+          </div>
+          <p className="mt-2 text-3xl font-extrabold text-[#4ADE80]">
+            {simCompleted}/{SCAM_SIMULATIONS.length}
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Scam scenarios practiced
           </p>
         </div>
       </div>
@@ -146,20 +198,32 @@ export default function SafetyDashboardView({
             </p>
           </div>
 
-          {history.length > 0 && (
-            <button
-              type="button"
-              onClick={onClearHistory}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>Clear History</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {(history.length > 0 || simCompleted > 0) && (
+              <button
+                type="button"
+                onClick={handleDownloadReport}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#08111E] px-3 py-1.5 text-xs font-semibold text-white transition hover:border-[#2E7BFF]"
+              >
+                <Download className="h-3.5 w-3.5 text-[#5496FF]" />
+                <span>Download Report</span>
+              </button>
+            )}
+            {history.length > 0 && (
+              <button
+                type="button"
+                onClick={onClearHistory}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Clear History</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {history.length === 0 ? (
-          <div className="rounded-xl border border-white/10 bg-[#060b14] p-6 text-center">
+          <div className="rounded-xl border border-white/10 bg-[#08111E] p-6 text-center">
             <p className="text-sm font-medium text-slate-300">
               Your safety history is empty.
             </p>
@@ -172,7 +236,7 @@ export default function SafetyDashboardView({
             {history.map((item) => (
               <div
                 key={item.id}
-                className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-[#060b14] p-3.5 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-[#08111E] p-3.5 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">

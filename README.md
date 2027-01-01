@@ -31,8 +31,8 @@ BEWARE AI interrupts panic with calm, transparent verification tools, honest sou
    - Inspects phishing URLs statically without ever visiting or executing them, rejecting `javascript:` / `data:` schemes, and optionally checks Google Safe Browsing v4 (`GOOGLE_SAFE_BROWSING_API_KEY`).
 5. **TrustCheck Caller AI, Voice Shield & CyberTrace Forensics** (`api/trustcheck.js`, `api/live-token.js`, `api/cybertrace.js`, `api/ip-lookup.js`)
    - Independent caller verification, real-time Gemini Live voice safety assistant (with browser fallback), and lawful evidence/IP region inspection.
-6. **Emergency Panic Mode (`1930` / `cybercrime.gov.in`) & 9-Guide Awareness Library** (`src/components/PanicModeModal.jsx`, `src/components/EmergencyAssistanceView.jsx`, `src/components/AwarenessLibraryView.jsx`)
-   - Step-by-step "Golden Hour" incident checklist, copyable incident summary, and multilingual UI support (`English`, `हिन्दी`, `ಕನ್ನಡ`).
+6. **Emergency Copilot (`1930` / `cybercrime.gov.in`), 9-Guide Awareness Library & Interactive Scam Simulator** (`src/components/EmergencyAssistanceView.jsx`, `src/components/AwarenessLibraryView.jsx`, `src/components/ScamSimulator.jsx`)
+   - Step-by-step "Golden Hour" incident playbooks across 10 fraud scenarios, Web Speech API Read-Aloud support, copyable/downloadable `.txt` incident reports, 10 interactive practice simulations, and 10 Indian languages (`en`, `hi`, `ur`, `ks`, `bn`, `kn`, `ta`, `te`, `ml`, `mr`) with automatic RTL layout for Urdu & Kashmiri.
 7. **Operations / Admin Console** (`api/admin.js`, `src/components/AdminDashboardView.jsx`)
    - Protected by server-side `ADMIN_USERNAME` / `ADMIN_PASSWORD` and HMAC-SHA256 Bearer tokens with token revocation (`jti`) for moderating suspect reports, publishing alerts, editing awareness guides, and reviewing feedback.
 
@@ -155,6 +155,25 @@ npm run lint
 npm test
 npm run build
 ```
+
+---
+
+## API Endpoints
+
+| Endpoint | Methods | Purpose |
+| :--- | :--- | :--- |
+| `/api/health` | `GET` | Zero-secret operational status for AI, database, rate-limiting, and threat feeds |
+| `/api/analyze` | `GET`, `POST` | Gemini AI scam message & screenshot analysis (returns `503` if unconfigured) |
+| `/api/verify-payment` | `GET`, `POST` | UPI VPA syntax/PSP lookup & Bank Account SHA-256 + IFSC branch check |
+| `/api/verify-phone` | `GET`, `POST` | E.164 phone validation, `1930` recognition, and optional IPQS threat intel |
+| `/api/verify-url` | `GET`, `POST` | Static phishing URL inspection & optional Google Safe Browsing v4 check |
+| `/api/chat` | `POST` | Calm digital-safety Q&A powered by Gemini |
+| `/api/live-token` | `POST` | Ephemeral token issuer for Gemini Live Voice Shield |
+| `/api/trustcheck` | `POST` | Independent caller/organization verification |
+| `/api/cybertrace` | `POST` | Structured forensics evidence summary |
+| `/api/ip-lookup` | `GET`, `POST` | Lawful approximate IP region lookup |
+| `/api/family` | `GET`, `POST` | FamilyShield circle auth & SOS alert coordination |
+| `/api/admin` | `GET`, `POST` | Operations console (HMAC Bearer auth, report moderation, alerts, feedback) |
 
 ---
 

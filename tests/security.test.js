@@ -21,6 +21,10 @@ import verifyUrlHandler from '../api/verify-url.js';
 import adminHandler from '../api/admin.js';
 import analyzeHandler from '../api/analyze.js';
 import familyHandler from '../api/family.js';
+import healthHandler from '../api/health.js';
+import chatHandler from '../api/chat.js';
+import liveTokenHandler from '../api/live-token.js';
+import { SUPPORTED_LANGUAGES, DICTIONARY, isRtlLanguage } from '../src/utils/i18nData.js';
 
 function createMockReqRes({ method = 'GET', url = '/api/test', body = undefined, headers = {} } = {}) {
   const req = {
@@ -372,4 +376,51 @@ test('Security headers, CSP, robots.txt, and sitemap.xml are present', () => {
   assert.ok(fs.existsSync(path.join(process.cwd(), 'public/robots.txt')));
   assert.ok(fs.existsSync(path.join(process.cwd(), 'public/sitemap.xml')));
   assert.ok(fs.existsSync(path.join(process.cwd(), 'supabase/migrations/001_initial_schema.sql')));
+});
+
+test('API health reports service status without exposing secrets', async () => {
+  const { req, res, getJson } = createMockReqRes({ method: 'GET', url: '/api/health' });
+  await healthHandler(req, res);
+  assert.equal(res.statusCode, 200);
+  const data = getJson();
+  assert.ok(['operational', 'degraded'].includes(data.status));
+  assert.ok(data.services);
+  assert.equal(JSON.stringify(data).includes('GEMINI_API_KEY'), false);
+});
+
+test('API chat and live-token fail closed (503) when GEMINI_API_KEY is unset', async () => {
+  const prev = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const chatReq = createMockReqRes({
+      method: 'POST',
+      url: '/api/chat',
+      body: { message: 'Is this UPI safe?' },
+    });
+    await chatHandler(chatReq.req, chatReq.res);
+    assert.equal(chatReq.res.statusCode, 503);
+
+    const liveReq = createMockReqRes({
+      method: 'POST',
+      url: '/api/live-token',
+      body: {},
+    });
+    await liveTokenHandler(liveReq.req, liveReq.res);
+    assert.equal(liveReq.res.statusCode, 503);
+  } finally {
+    if (prev !== undefined) process.env.GEMINI_API_KEY = prev;
+  }
+});
+
+test('i18n supports 10 Indian regional languages with RTL flags for Urdu and Kashmiri', () => {
+  assert.equal(SUPPORTED_LANGUAGES.length, 10);
+  for (const lang of SUPPORTED_LANGUAGES) {
+    assert.ok(DICTIONARY[lang.code], `Missing dictionary for ${lang.code}`);
+    assert.ok(DICTIONARY[lang.code].heroTitleTop);
+    assert.ok(DICTIONARY[lang.code].emergencyBannerNote);
+  }
+  assert.equal(isRtlLanguage('ur'), true);
+  assert.equal(isRtlLanguage('ks'), true);
+  assert.equal(isRtlLanguage('en'), false);
+  assert.equal(isRtlLanguage('hi'), false);
 });

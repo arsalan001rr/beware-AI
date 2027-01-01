@@ -12,6 +12,7 @@ import verifyPaymentHandler from './api/verify-payment.js';
 import verifyPhoneHandler from './api/verify-phone.js';
 import verifyUrlHandler from './api/verify-url.js';
 import adminHandler from './api/admin.js';
+import healthHandler from './api/health.js';
 
 function localApiPlugin() {
   return {
@@ -60,6 +61,7 @@ function localApiPlugin() {
       mount('/api/verify-phone', verifyPhoneHandler);
       mount('/api/verify-url', verifyUrlHandler);
       mount('/api/admin', adminHandler);
+      mount('/api/health', healthHandler);
     },
   };
 }
