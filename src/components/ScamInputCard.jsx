@@ -112,7 +112,7 @@ export default function ScamInputCard({
                 onClick={() => onSelectSample(sample)}
                 className={`cyber-card-hover flex flex-col items-start rounded-xl border p-3 text-left ${
                   isActive
-                    ? 'border-[#19D3B4]/60 bg-[#19D3B4]/10 ring-1 ring-[#19D3B4]/30'
+                    ? 'border-[#2E7BFF]/70 bg-[#2E7BFF]/15 ring-1 ring-[#2E7BFF]/35'
                     : 'border-white/[0.08] bg-[#101B2C]'
                 }`}
               >

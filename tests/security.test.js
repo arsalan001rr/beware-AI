@@ -311,10 +311,11 @@ test('API admin enforces strict secrets, role access, token revocation, and dupl
     assert.equal(replayRes.res.statusCode, 401);
 
     // 7. Public duplicate report merging (same identifier twice merges count)
+    const uniqueDupUpi = `fraud.dup.${Date.now()}@okaxis`;
     const rep1 = createMockReqRes({
       method: 'POST',
       url: '/api/admin?action=submit-report',
-      body: { identifierType: 'upi', identifier: 'fraud.dup.test@okaxis', category: 'UPI / Payment Fraud' },
+      body: { identifierType: 'upi', identifier: uniqueDupUpi, category: 'UPI / Payment Fraud' },
     });
     await adminHandler(rep1.req, rep1.res);
     assert.equal(rep1.res.statusCode, 201);
@@ -323,7 +324,7 @@ test('API admin enforces strict secrets, role access, token revocation, and dupl
     const rep2 = createMockReqRes({
       method: 'POST',
       url: '/api/admin?action=submit-report',
-      body: { identifierType: 'upi', identifier: 'fraud.dup.test@okaxis', category: 'UPI / Payment Fraud' },
+      body: { identifierType: 'upi', identifier: uniqueDupUpi, category: 'UPI / Payment Fraud' },
     });
     await adminHandler(rep2.req, rep2.res);
     assert.equal(rep2.res.statusCode, 200);

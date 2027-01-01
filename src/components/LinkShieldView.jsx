@@ -9,6 +9,8 @@ import {
   Unlock,
   Loader2,
   Database,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { analyzeLink, SAMPLE_LINKS } from '../utils/linkAnalyzer.js';
 import ReportIdentifierBox from './ui/ReportIdentifierBox.jsx';
@@ -18,6 +20,25 @@ export default function LinkShieldView() {
   const [linkResult, setLinkResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const handleCopySummary = async () => {
+    if (!linkResult) return;
+    const summary = [
+      'BEWARE AI — URL Safety Summary',
+      `Hostname: ${linkResult.hostname}`,
+      `Risk Category: ${linkResult.riskCategory} (${linkResult.riskScore}/100)`,
+      `HTTPS: ${linkResult.hasHttps ? 'Yes (Encryption != Legitimacy)' : 'No (Insecure HTTP)'}`,
+      `Recommendation: ${linkResult.recommendation}`,
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(summary);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   const inspectUrl = async (raw) => {
     if (!raw.trim()) return;
@@ -151,17 +172,27 @@ export default function LinkShieldView() {
               </span>
             </div>
 
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-bold ${
-                linkResult.riskLevel === 'HIGH'
-                  ? 'bg-[#FF4D4F] text-white'
-                  : linkResult.riskLevel === 'MEDIUM'
-                    ? 'bg-[#FF7A2F] text-black'
-                    : 'bg-[#22C55E] text-black'
-              }`}
-            >
-              Risk Score: {linkResult.riskScore} / 100
-            </span>
+            <div className="flex items-center gap-2">
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-bold ${
+                  linkResult.riskLevel === 'HIGH'
+                    ? 'bg-[#FF4D4F] text-white'
+                    : linkResult.riskLevel === 'MEDIUM'
+                      ? 'bg-[#FF7A2F] text-black'
+                      : 'bg-[#22C55E] text-black'
+                }`}
+              >
+                Risk Score: {linkResult.riskScore} / 100
+              </span>
+              <button
+                type="button"
+                onClick={handleCopySummary}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-[#111C33] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:border-[#2E7BFF]"
+              >
+                {copied ? <Check className="h-3 w-3 text-[#4ADE80]" /> : <Copy className="h-3 w-3 text-[#5496FF]" />}
+                <span>{copied ? 'Copied' : 'Copy Summary'}</span>
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-[#060B18] p-3.5 text-xs">

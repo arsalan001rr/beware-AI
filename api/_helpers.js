@@ -150,6 +150,7 @@ export function isOriginAllowed(req) {
 
   const host = req?.headers?.host;
   const trusted = new Set([
+    'https://beware-ai.vercel.app',
     'https://beware-ai-4udo.vercel.app',
     ...envOrigins,
     ...(host ? [`https://${host}`, `http://${host}`] : []),

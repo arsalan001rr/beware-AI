@@ -79,7 +79,7 @@ export default function SettingsModal({
         </div>
 
         {/* Live Serverless Status Box */}
-        <div className="mb-5 rounded-xl border border-white/10 bg-[#080d0c] p-3.5">
+        <div className="mb-5 rounded-xl border border-white/10 bg-[#08111E] p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               {serverStatus?.configured ? (

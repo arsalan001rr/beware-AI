@@ -117,6 +117,7 @@ export default function MainNavigation({
           <div className="relative" ref={dropdownRef}>
             <button
               type="button"
+              aria-haspopup="true"
               aria-expanded={toolsOpen}
               onClick={() => setToolsOpen((v) => !v)}
               className={`inline-flex items-center gap-1 text-[13px] font-normal tracking-wide transition ${
@@ -168,6 +169,7 @@ export default function MainNavigation({
           <button
             type="button"
             onClick={() => navigate('library')}
+            aria-current={activeView === 'library' ? 'page' : undefined}
             className={`text-[13px] font-normal tracking-wide transition ${
               activeView === 'library' ? 'text-[#5496FF]' : 'text-[#E6ECF8]/85 hover:text-white'
             }`}
@@ -178,6 +180,7 @@ export default function MainNavigation({
           <button
             type="button"
             onClick={() => navigate('emergency')}
+            aria-current={activeView === 'emergency' ? 'page' : undefined}
             className={`text-[13px] font-normal tracking-wide transition ${
               activeView === 'emergency' ? 'text-[#FF7875]' : 'text-[#E6ECF8]/85 hover:text-[#FF7875]'
             }`}
@@ -188,6 +191,7 @@ export default function MainNavigation({
           <button
             type="button"
             onClick={() => navigate('about')}
+            aria-current={activeView === 'about' ? 'page' : undefined}
             className={`text-[13px] font-normal tracking-wide transition ${
               activeView === 'about' ? 'text-[#5496FF]' : 'text-[#E6ECF8]/85 hover:text-white'
             }`}

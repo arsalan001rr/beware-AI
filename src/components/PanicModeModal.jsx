@@ -152,7 +152,7 @@ export default function PanicModeModal({ onClose, onOpenFamilyAlert }) {
                   className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-left transition ${
                     done
                       ? 'border-emerald-500/40 bg-emerald-500/10'
-                      : 'border-white/10 bg-[#060b14] hover:border-white/25'
+                      : 'border-white/10 bg-[#08111E] hover:border-white/25'
                   }`}
                 >
                   {done ? (

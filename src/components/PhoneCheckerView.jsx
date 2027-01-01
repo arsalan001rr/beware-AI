@@ -8,6 +8,8 @@ import {
   Loader2,
   Database,
   Clock,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { validatePhoneNumber } from '../utils/validators.js';
 import ReportIdentifierBox from './ui/ReportIdentifierBox.jsx';
@@ -26,6 +28,27 @@ export default function PhoneCheckerView() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopySummary = async () => {
+    if (!result) return;
+    const summary = [
+      'BEWARE AI — Phone Verification Summary',
+      `Number: ${result.normalizedNumber}`,
+      `Outcome: ${result.verificationOutcome}`,
+      `Classification: ${result.officialHelpline || 'Standard Telecom Number (Unverified Owner)'}`,
+      `Reported Matches: ${result.matchCount}`,
+      `Checked At: ${new Date(result.checkedAt).toLocaleString()}`,
+      'Note: Caller IDs can be spoofed. Verify independently via official channels.',
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(summary);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   const handleVerify = async (e, overridePhone = null) => {
     e?.preventDefault();
@@ -178,9 +201,19 @@ export default function PhoneCheckerView() {
               </span>
             )}
 
-            <div className="flex items-center gap-1.5 text-[11px] text-[#9DB0CE]">
-              <Clock className="h-3.5 w-3.5 text-[#5496FF]" />
-              <span>Checked: {new Date(result.checkedAt).toLocaleString()}</span>
+            <div className="flex items-center gap-3 text-[11px] text-[#9DB0CE]">
+              <div className="flex items-center gap-1.5">
+                <Clock className="h-3.5 w-3.5 text-[#5496FF]" />
+                <span>Checked: {new Date(result.checkedAt).toLocaleString()}</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopySummary}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-[#111C33] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:border-[#2E7BFF]"
+              >
+                {copied ? <Check className="h-3 w-3 text-[#4ADE80]" /> : <Copy className="h-3 w-3 text-[#5496FF]" />}
+                <span>{copied ? 'Copied' : 'Copy Summary'}</span>
+              </button>
             </div>
           </div>
 

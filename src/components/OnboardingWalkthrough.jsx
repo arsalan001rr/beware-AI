@@ -21,15 +21,15 @@ const TOUR_STEPS = [
       'Check suspicious messages, calls, screenshots and links using AI-powered scam analysis.',
     previewTitle: 'SCAM CHECKER PREVIEW',
     previewContent: (
-      <div className="space-y-3 rounded-xl border border-[#2A2A2A] bg-[#0A0A0A] p-4">
+      <div className="space-y-3 rounded-xl border border-white/15 bg-[#08111E] p-4">
         <div className="flex items-center justify-between">
           <RiskBadge level="HIGH" label="HIGH RISK • 93/100" />
-          <span className="text-[10px] text-[#8A8A8A]">GEMINI AI</span>
+          <span className="text-[10px] text-[#9DB0CE]">GEMINI AI</span>
         </div>
-        <p className="text-xs text-[#DDDDDD]">
+        <p className="text-xs text-[#E6ECF8]">
           &ldquo;TRAI &amp; CBI Digital Verification: transfer Rs. 45,000 security deposit...&rdquo;
         </p>
-        <div className="border-t border-[#2A2A2A] pt-2 text-[11px] text-[#35D39A]">
+        <div className="border-t border-white/10 pt-2 text-[11px] text-[#4ADE80]">
           3-SECOND VERDICT: Fake authority threat. Hang up immediately.
         </div>
       </div>
@@ -44,15 +44,15 @@ const TOUR_STEPS = [
       'Assess suspicious callers and organisations using independent verification evidence.',
     previewTitle: 'TRUSTCHECK AI PREVIEW',
     previewContent: (
-      <div className="space-y-3 rounded-xl border border-[#2A2A2A] bg-[#0A0A0A] p-4">
+      <div className="space-y-3 rounded-xl border border-white/15 bg-[#08111E] p-4">
         <div className="flex items-center justify-between">
           <RiskBadge level="AMBER" label="AMBER — NOT FULLY VERIFIED" />
-          <span className="text-[10px] text-[#8A8A8A]">INDEPENDENT CHECK</span>
+          <span className="text-[10px] text-[#9DB0CE]">INDEPENDENT CHECK</span>
         </div>
-        <p className="text-xs text-[#DDDDDD]">
+        <p className="text-xs text-[#E6ECF8]">
           Claimed: HDFC Bank • +91-9876543210
         </p>
-        <div className="border-t border-[#2A2A2A] pt-2 text-[11px] text-[#F5B942]">
+        <div className="border-t border-white/10 pt-2 text-[11px] text-[#FF9D66]">
           Caller ID is never proof. Call official helpline on card back.
         </div>
       </div>
@@ -67,14 +67,14 @@ const TOUR_STEPS = [
       'Connect trusted family members, receive safety alerts and help each other during emergencies.',
     previewTitle: 'FAMILYSHIELD PREVIEW',
     previewContent: (
-      <div className="space-y-3 rounded-xl border border-[#2A2A2A] bg-[#0A0A0A] p-4">
+      <div className="space-y-3 rounded-xl border border-white/15 bg-[#08111E] p-4">
         <div className="flex items-center justify-between">
           <RiskBadge level="GREEN" label="PRIVATE GROUP SYNC" />
-          <span className="text-[10px] text-[#AA88FF]">SOS + CHECK-IN</span>
+          <span className="text-[10px] text-[#5496FF]">SOS + CHECK-IN</span>
         </div>
-        <div className="space-y-1.5 text-[11px] text-[#DDDDDD]">
+        <div className="space-y-1.5 text-[11px] text-[#E6ECF8]">
           <p>10:30 AM — Father shared suspicious bank call alert</p>
-          <p className="text-[#35D39A]">10:32 AM — Son acknowledged &amp; called</p>
+          <p className="text-[#4ADE80]">10:32 AM — Son acknowledged &amp; called</p>
         </div>
       </div>
     ),
@@ -89,21 +89,21 @@ const TOUR_STEPS = [
     previewTitle: 'BEWARE AI VOICE & CYBERTRACE PREVIEW',
     previewContent: (
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <div className="rounded-xl border border-[#2A2A2A] bg-[#0A0A0A] p-3">
+        <div className="rounded-xl border border-white/15 bg-[#08111E] p-3">
           <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#5496FF]">
             <Mic className="h-3.5 w-3.5" />
             <span>BEWARE AI VOICE</span>
           </div>
-          <p className="text-[11px] text-[#8A8A8A]">
+          <p className="text-[11px] text-[#9DB0CE]">
             Real-time Gemini Live voice guidance &amp; calm text fallback.
           </p>
         </div>
-        <div className="rounded-xl border border-[#2A2A2A] bg-[#0A0A0A] p-3">
-          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#35D39A]">
+        <div className="rounded-xl border border-white/15 bg-[#08111E] p-3">
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#4ADE80]">
             <MapPin className="h-3.5 w-3.5" />
             <span>CYBERTRACE AI</span>
           </div>
-          <p className="text-[11px] text-[#8A8A8A]">
+          <p className="text-[11px] text-[#9DB0CE]">
             Lawful evidence hashing, EXIF &amp; approximate IP analysis.
           </p>
         </div>

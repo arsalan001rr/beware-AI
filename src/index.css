@@ -37,6 +37,11 @@
   a[href] {
     cursor: pointer;
   }
+
+  :focus-visible {
+    outline: 2px solid #5496FF;
+    outline-offset: 2px;
+  }
 }
 
 /* Nio-inspired editorial typography pairing */
@@ -74,10 +79,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal-section {
+  html,
+  body {
+    scroll-behavior: auto;
+  }
+
+  .reveal-section,
+  .page-enter,
+  .onboarding-enter,
+  .onboarding-step-fade,
+  .axon-orb-pulse {
     opacity: 1;
     transform: none;
     transition: none;
+    animation: none;
   }
 }
 
